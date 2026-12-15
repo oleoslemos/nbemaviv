@@ -1,0 +1,23 @@
+# dependências e build
+node_modules
+dist
+dist-ssr
+*.local
+.vercel
+
+# variáveis de ambiente (segredos)
+.env
+.env.*
+!.env.example
+
+# logs e editores
+*.log
+npm-debug.log*
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea
+
+# supabase cli
+supabase/.temp
+supabase/.branches
