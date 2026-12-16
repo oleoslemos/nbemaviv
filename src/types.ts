@@ -4,10 +4,14 @@ export type Perfil = {
   id: string
   nome: string
   email: string | null
+  usuario: string | null
+  whatsapp: string | null
   papel: Papel
   ativo: boolean
   criado_em: string
 }
+
+export const COLUNAS_PERFIL = 'id, nome, email, usuario, whatsapp, papel, ativo, criado_em'
 
 export const ROTULO_PAPEL: Record<Papel, string> = {
   administrador: 'Administrador',

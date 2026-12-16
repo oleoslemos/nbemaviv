@@ -24,7 +24,7 @@ React + Vite + TypeScript + Tailwind, Supabase (Auth + Postgres) e deploy na Ver
    cp .env.example .env.local   # preencha URL e anon key do projeto bemaviv
    ```
 2. **Banco**: no Supabase (projeto **bemaviv**) → SQL Editor, rode em ordem os arquivos de
-   `supabase/migrations/` (`...0001`, `...0002`, `...0003`). Ou, com a CLI: `supabase db push`.
+   `supabase/migrations/` (`...0001` até `...0004`). Ou, com a CLI: `supabase db push`.
 3. **Primeiro administrador**: crie o usuário em Authentication → Users e rode (trocando o e-mail):
    ```sql
    update public.bemaviv_perfis
@@ -34,7 +34,24 @@ React + Vite + TypeScript + Tailwind, Supabase (Auth + Postgres) e deploy na Ver
    Novos usuários entram como `representante` **inativo** até um administrador liberar.
 4. **Auth**: Authentication → URL Configuration → Site URL `https://nbemaviv.vercel.app`
    e, em Redirect URLs, adicione `http://localhost:5173/**`.
-5. **Rodar local**: `npm run dev`
+   Em Authentication → Sign In / Providers, **desligue "Allow new users to sign up"**: os usuários
+   são criados só pelo administrador.
+5. **Função de usuários** (cria usuário, gera link e faz login por nome de usuário):
+   ```bash
+   supabase functions deploy bemaviv-usuarios
+   supabase secrets set APP_URL=https://nbemaviv.vercel.app
+   ```
+   (Sem a CLI: Supabase → Edge Functions → Deploy a new function, nome `bemaviv-usuarios`, colando
+   `supabase/functions/bemaviv-usuarios/index.ts`.) A chave `service_role` já existe dentro da função;
+   não precisa configurar nada no app.
+6. **Rodar local**: `npm run dev`
+
+## Como os usuários entram
+
+1. O administrador abre **Usuários → Novo usuário** (nome, usuário, WhatsApp, e-mail opcional, papel).
+2. O sistema cria o usuário já liberado e mostra o botão **Enviar pelo WhatsApp** (mensagem pronta com o link).
+3. A pessoa abre o link (`/definir-senha`, uso único), cria a senha e já entra.
+4. Login em `/entrar` com **e-mail ou usuário** + senha. Link vencido: **Usuários → Novo link**.
 
 ## Publicar (Git + Vercel)
 
@@ -54,7 +71,8 @@ Use somente a chave **anon**. Nunca a `service_role`.
 ## Estrutura
 
 ```
-src/                         app React (rotas: /e/:slug público, /entrar, /painel)
+src/                         app React (rotas: /e/:slug público, /entrar, /definir-senha, /painel, /usuarios)
+supabase/functions/          função bemaviv-usuarios (criar usuário, novo link, login por usuário)
 supabase/migrations/         esquema, RLS, funções públicas e dados iniciais
 docs/                        migração do sistema antigo
 ```
@@ -63,7 +81,7 @@ docs/                        migração do sistema antigo
 
 | Tabela | Para quê |
 | --- | --- |
-| `bemaviv_perfis` | Usuário (Supabase Auth) com papel: administrador, distribuidor, representante |
+| `bemaviv_perfis` | Usuário (Supabase Auth) com usuário, WhatsApp e papel: administrador, distribuidor, representante |
 | `bemaviv_eventos` | Evento: slug do QR code, validade, limite de cadastros e pesquisa escolhida |
 | `bemaviv_pesquisas` / `bemaviv_pesquisa_perguntas` | Pesquisas editáveis (2 modelos já cadastrados) |
 | `bemaviv_contatos` | Lista de contatos (origem `evento` ou `rua`) e status de aprovação |

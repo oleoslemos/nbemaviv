@@ -7,8 +7,8 @@ export type AuthContextValue = {
   /** undefined = ainda carregando; null = usuário sem perfil */
   perfil: Perfil | null | undefined
   carregando: boolean
-  entrar: (email: string, senha: string) => Promise<string | null>
-  cadastrar: (nome: string, email: string, senha: string) => Promise<{ erro: string | null; precisaConfirmar: boolean }>
+  /** Aceita e-mail ou nome de usuário. Devolve a mensagem de erro, ou null se entrou. */
+  entrar: (identificador: string, senha: string) => Promise<string | null>
   sair: () => Promise<void>
   recarregarPerfil: () => Promise<void>
 }
