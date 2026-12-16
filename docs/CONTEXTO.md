@@ -11,12 +11,14 @@ por QR code. Sem funções financeiras. Stack e passos de instalação: veja `RE
 - Tabelas novas: português, prefixo `bemaviv_`. Sistema antigo: `bem_aviv_*` (ver `docs/migracao-financeiro-ls.md`).
 - Visitante do QR code nunca acessa tabelas: só funções do banco.
 - Só chave `anon` no app. `service_role` só dentro de Edge Functions.
+- Cadastro de usuário: nome em MAIÚSCULAS, usuário em minúsculas, WhatsApp com máscara (48) 9 9153-1493, e-mail obrigatório.
+- Usuário desativado não aparece na lista (só em "Mostrar desativados") e não consegue entrar.
 - Usuários são sempre criados pelo administrador; link de acesso enviado por WhatsApp; login por e-mail ou usuário.
 - Código limpo, reaproveitado, boas práticas de UX/UI. Textos da tela em português.
 
 ## Onde estamos
 - Etapa 1 pronta: login, perfis, papéis, página de teste do evento.
-- Cadastro de usuários pelo administrador (tela + função `bemaviv-usuarios`): implementado, falta publicar a função e testar.
+- Cadastro de usuários pelo administrador (tela + função `bemaviv-usuarios`): implementado, com editar e desativar; migrations até a 0005.
 - Próximas: painel de eventos + QR code, formulário público, pesquisa de rua, aprovação/sincronização.
 
 ## Fluxo com mais de uma conta

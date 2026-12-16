@@ -8,6 +8,7 @@ import { AuthContext, type AuthContextValue } from './AuthContext'
 function traduzirErro(mensagem: string): string {
   const m = mensagem.toLowerCase()
   if (m.includes('invalid login credentials')) return 'Usuário ou senha incorretos.'
+  if (m.includes('banned')) return 'Acesso desativado. Fale com o administrador.'
   if (m.includes('rate limit')) return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.'
   return 'Não foi possível concluir. Tente novamente.'
 }

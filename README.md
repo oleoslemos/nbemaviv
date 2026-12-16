@@ -24,7 +24,7 @@ React + Vite + TypeScript + Tailwind, Supabase (Auth + Postgres) e deploy na Ver
    cp .env.example .env.local   # preencha URL e anon key do projeto bemaviv
    ```
 2. **Banco**: no Supabase (projeto **bemaviv**) → SQL Editor, rode em ordem os arquivos de
-   `supabase/migrations/` (`...0001` até `...0004`). Ou, com a CLI: `supabase db push`.
+   `supabase/migrations/` (`...0001` até `...0005`). Ou, com a CLI: `supabase db push`.
 3. **Primeiro administrador**: crie o usuário em Authentication → Users e rode (trocando o e-mail):
    ```sql
    update public.bemaviv_perfis
@@ -48,7 +48,9 @@ React + Vite + TypeScript + Tailwind, Supabase (Auth + Postgres) e deploy na Ver
 
 ## Como os usuários entram
 
-1. O administrador abre **Usuários → Novo usuário** (nome, usuário, WhatsApp, e-mail opcional, papel).
+1. O administrador abre **Usuários → Novo usuário** (nome, usuário, WhatsApp, e-mail e papel; todos obrigatórios).
+   Nome é salvo em MAIÚSCULAS e usuário em minúsculas. Em **Editar** muda os dados; **Desativar** bloqueia o login
+   e esconde a pessoa da lista (dá para reativar em "Mostrar desativados").
 2. O sistema cria o usuário já liberado e mostra o botão **Enviar pelo WhatsApp** (mensagem pronta com o link).
 3. A pessoa abre o link (`/definir-senha`, uso único), cria a senha e já entra.
 4. Login em `/entrar` com **e-mail ou usuário** + senha. Link vencido: **Usuários → Novo link**.

@@ -3,6 +3,7 @@ import { AuthProvider } from '@/contexts/AuthProvider'
 import Layout from '@/components/Layout'
 import RotaProtegida from '@/components/RotaProtegida'
 import DefinirSenha from '@/pages/DefinirSenha'
+import EditarUsuario from '@/pages/EditarUsuario'
 import Entrar from '@/pages/Entrar'
 import EventoPublico from '@/pages/EventoPublico'
 import NovoUsuario from '@/pages/NovoUsuario'
@@ -33,6 +34,14 @@ export default function App() {
             element={
               <RotaProtegida papeis={['administrador']}>
                 <Usuarios />
+              </RotaProtegida>
+            }
+          />
+          <Route
+            path="/usuarios/:id/editar"
+            element={
+              <RotaProtegida papeis={['administrador']}>
+                <EditarUsuario />
               </RotaProtegida>
             }
           />

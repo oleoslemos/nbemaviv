@@ -1,9 +1,11 @@
 // Edge Function "bemaviv-usuarios"
 //
 // Ações:
-//   entrar    (público)        login por nome de usuário, sem expor o e-mail de ninguém
-//   criar     (administrador)  cria o usuário já liberado e devolve o link para criar a senha
-//   novo_link (administrador)  gera outro link para um usuário existente (link vencido, esqueceu a senha)
+//   entrar         (público)        login por nome de usuário, sem expor o e-mail de ninguém
+//   criar          (administrador)  cria o usuário já liberado e devolve o link para criar a senha
+//   editar         (administrador)  altera nome, usuário, e-mail, WhatsApp e papel
+//   definir_ativo  (administrador)  desativa (bloqueia o login) ou reativa
+//   novo_link      (administrador)  gera outro link de acesso para um usuário existente
 //
 // A chave service_role só existe aqui, no servidor. Nunca vai para o navegador.
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -15,11 +17,13 @@ const CORS = {
 }
 
 const PAPEIS = ['administrador', 'distribuidor', 'representante']
-// Quem não tem e-mail recebe um endereço interno só para existir no Supabase Auth.
-const DOMINIO_INTERNO = '@sem-email.bemaviv.app'
 const SITE = (Deno.env.get('APP_URL') ?? 'https://nbemaviv.vercel.app').replace(/\/$/, '')
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+// Bloqueio de login do Supabase Auth: ~100 anos para desativar, 'none' para reativar.
+const BANIR = '876000h'
 
 type Cliente = ReturnType<typeof createClient>
+type Dados = { nome: string; usuario: string; email: string; whatsapp: string; papel: string }
 
 function responder(corpo: unknown, status = 200): Response {
   return new Response(JSON.stringify(corpo), {
@@ -28,12 +32,38 @@ function responder(corpo: unknown, status = 200): Response {
   })
 }
 
-/** Aceita (48) 99999-0000 ou 5548999990000; devolve só dígitos com DDI 55, ou null. */
+/** Aceita (48) 9 9999-0000 ou 5548999990000; devolve só dígitos com DDI 55, ou null. */
 function normalizarWhatsapp(valor: unknown): string | null {
   const digitos = String(valor ?? '').replace(/\D/g, '')
   const comPais = digitos.length === 10 || digitos.length === 11 ? `55${digitos}` : digitos
   return /^55\d{10,11}$/.test(comPais) ? comPais : null
 }
+
+/** Valida e padroniza os dados. Devolve os dados ou, se algo estiver errado, o código do erro. */
+function validar(corpo: Record<string, unknown>): Dados | string {
+  const nome = String(corpo.nome ?? '').trim().replace(/\s+/g, ' ').toLocaleUpperCase('pt-BR')
+  const usuario = String(corpo.usuario ?? '').trim().toLowerCase()
+  const email = String(corpo.email ?? '').trim().toLowerCase()
+  const whatsapp = normalizarWhatsapp(corpo.whatsapp)
+  const papel = String(corpo.papel ?? '')
+
+  if (nome.length < 2 || nome.length > 80) return 'nome_invalido'
+  if (!/^[a-z0-9._-]{3,30}$/.test(usuario)) return 'usuario_invalido'
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'email_invalido'
+  if (!whatsapp) return 'whatsapp_invalido'
+  if (!PAPEIS.includes(papel)) return 'papel_invalido'
+  return { nome, usuario, email, whatsapp, papel }
+}
+
+async function usuarioEmUso(admin: Cliente, usuario: string, ignorarId?: string): Promise<boolean> {
+  let consulta = admin.from('bemaviv_perfis').select('id').eq('usuario', usuario)
+  if (ignorarId) consulta = consulta.neq('id', ignorarId)
+  const { data } = await consulta.maybeSingle()
+  return Boolean(data)
+}
+
+const emailJaExiste = (erro: { message?: string; code?: string } | null) =>
+  erro?.code === 'email_exists' || /already|registered|exists/i.test(erro?.message ?? '')
 
 /**
  * Link de uso único para a pessoa criar a senha. Aponta para o próprio app e só é consumido
@@ -67,6 +97,7 @@ async function entrar(admin: Cliente, corpo: Record<string, unknown>): Promise<R
     auth: { persistSession: false, autoRefreshToken: false },
   })
   const { data, error } = await anonimo.auth.signInWithPassword({ email, password: senha })
+  if (error && /banned/i.test(error.message)) return responder({ erro: 'acesso_desativado' }, 403)
   if (error || !data.session) return invalido()
 
   return responder({
@@ -76,67 +107,95 @@ async function entrar(admin: Cliente, corpo: Record<string, unknown>): Promise<R
 }
 
 async function criar(admin: Cliente, corpo: Record<string, unknown>): Promise<Response> {
-  const nome = String(corpo.nome ?? '').trim()
-  const usuario = String(corpo.usuario ?? '').trim().toLowerCase()
-  const emailInformado = String(corpo.email ?? '').trim().toLowerCase()
-  const whatsapp = normalizarWhatsapp(corpo.whatsapp)
-  const papel = String(corpo.papel ?? '')
-
-  if (nome.length < 2 || nome.length > 80) return responder({ erro: 'nome_invalido' }, 400)
-  if (!/^[a-z0-9._-]{3,30}$/.test(usuario)) return responder({ erro: 'usuario_invalido' }, 400)
-  if (emailInformado && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInformado)) {
-    return responder({ erro: 'email_invalido' }, 400)
-  }
-  if (!whatsapp) return responder({ erro: 'whatsapp_invalido' }, 400)
-  if (!PAPEIS.includes(papel)) return responder({ erro: 'papel_invalido' }, 400)
-
-  const { data: existente } = await admin
-    .from('bemaviv_perfis')
-    .select('id')
-    .eq('usuario', usuario)
-    .maybeSingle()
-  if (existente) return responder({ erro: 'usuario_em_uso' }, 409)
-
-  const emailLogin = emailInformado || `${usuario}${DOMINIO_INTERNO}`
+  const d = validar(corpo)
+  if (typeof d === 'string') return responder({ erro: d }, 400)
+  if (await usuarioEmUso(admin, d.usuario)) return responder({ erro: 'usuario_em_uso' }, 409)
 
   // Senha aleatória que ninguém conhece: a pessoa define a dela pelo link.
   const { data: criado, error: erroCriar } = await admin.auth.admin.createUser({
-    email: emailLogin,
+    email: d.email,
     password: crypto.randomUUID() + crypto.randomUUID(),
     email_confirm: true,
-    user_metadata: { nome },
+    user_metadata: { nome: d.nome },
   })
   if (erroCriar || !criado.user) {
-    const jaExiste = /already|registered|exists/i.test(erroCriar?.message ?? '')
+    const jaExiste = emailJaExiste(erroCriar)
     return responder({ erro: jaExiste ? 'email_em_uso' : 'falha_criar' }, jaExiste ? 409 : 500)
   }
 
   // O gatilho do banco já criou o perfil (inativo); aqui ele é completado e liberado.
   const { error: erroPerfil } = await admin
     .from('bemaviv_perfis')
-    .update({ nome, usuario, whatsapp, papel, ativo: true, email: emailInformado || null })
+    .update({ nome: d.nome, usuario: d.usuario, whatsapp: d.whatsapp, papel: d.papel, ativo: true, email: d.email })
     .eq('id', criado.user.id)
   if (erroPerfil) {
     await admin.auth.admin.deleteUser(criado.user.id)
     return responder({ erro: 'falha_criar' }, 500)
   }
 
-  const link = await gerarLink(admin, emailLogin)
+  const link = await gerarLink(admin, d.email)
   if (!link) return responder({ erro: 'falha_link' }, 500)
 
-  return responder({ id: criado.user.id, nome, usuario, whatsapp, link })
+  return responder({ id: criado.user.id, nome: d.nome, usuario: d.usuario, whatsapp: d.whatsapp, link })
+}
+
+async function editar(admin: Cliente, corpo: Record<string, unknown>, meuId: string): Promise<Response> {
+  const id = String(corpo.id ?? '')
+  if (!UUID.test(id)) return responder({ erro: 'usuario_nao_encontrado' }, 404)
+  const d = validar(corpo)
+  if (typeof d === 'string') return responder({ erro: d }, 400)
+
+  const { data: atual } = await admin.from('bemaviv_perfis').select('papel').eq('id', id).maybeSingle()
+  if (!atual) return responder({ erro: 'usuario_nao_encontrado' }, 404)
+  if (id === meuId && d.papel !== atual.papel) return responder({ erro: 'proprio_papel' }, 400)
+  if (await usuarioEmUso(admin, d.usuario, id)) return responder({ erro: 'usuario_em_uso' }, 409)
+
+  const { error: erroAuth } = await admin.auth.admin.updateUserById(id, {
+    email: d.email,
+    email_confirm: true,
+    user_metadata: { nome: d.nome },
+  })
+  if (erroAuth) {
+    const jaExiste = emailJaExiste(erroAuth)
+    return responder({ erro: jaExiste ? 'email_em_uso' : 'falha_editar' }, jaExiste ? 409 : 500)
+  }
+
+  const { error: erroPerfil } = await admin
+    .from('bemaviv_perfis')
+    .update({ nome: d.nome, usuario: d.usuario, whatsapp: d.whatsapp, papel: d.papel, email: d.email })
+    .eq('id', id)
+  if (erroPerfil) return responder({ erro: 'falha_editar' }, 500)
+
+  return responder({ ok: true })
+}
+
+async function definirAtivo(admin: Cliente, corpo: Record<string, unknown>, meuId: string): Promise<Response> {
+  const id = String(corpo.id ?? '')
+  const ativo = corpo.ativo === true
+  if (!UUID.test(id)) return responder({ erro: 'usuario_nao_encontrado' }, 404)
+  if (!ativo && id === meuId) return responder({ erro: 'proprio_desativar' }, 400)
+
+  // Bloqueia (ou libera) o login no Auth e marca o perfil.
+  const { error: erroAuth } = await admin.auth.admin.updateUserById(id, { ban_duration: ativo ? 'none' : BANIR })
+  if (erroAuth) return responder({ erro: 'falha_editar' }, 500)
+
+  const { error: erroPerfil } = await admin.from('bemaviv_perfis').update({ ativo }).eq('id', id)
+  if (erroPerfil) return responder({ erro: 'falha_editar' }, 500)
+
+  return responder({ ok: true })
 }
 
 async function novoLink(admin: Cliente, corpo: Record<string, unknown>): Promise<Response> {
   const id = String(corpo.id ?? '')
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return responder({ erro: 'usuario_nao_encontrado' }, 404)
+  if (!UUID.test(id)) return responder({ erro: 'usuario_nao_encontrado' }, 404)
 
   const [{ data: perfil }, { data: dono }] = await Promise.all([
-    admin.from('bemaviv_perfis').select('nome, usuario, whatsapp').eq('id', id).maybeSingle(),
+    admin.from('bemaviv_perfis').select('nome, usuario, whatsapp, ativo').eq('id', id).maybeSingle(),
     admin.auth.admin.getUserById(id),
   ])
   const email = dono?.user?.email
   if (!perfil || !email) return responder({ erro: 'usuario_nao_encontrado' }, 404)
+  if (!perfil.ativo) return responder({ erro: 'usuario_desativado' }, 400)
   if (!perfil.whatsapp || !perfil.usuario) return responder({ erro: 'sem_whatsapp' }, 400)
 
   const link = await gerarLink(admin, email)
@@ -174,7 +233,16 @@ Deno.serve(async (req) => {
     .maybeSingle()
   if (!eu?.ativo || eu.papel !== 'administrador') return responder({ erro: 'sem_permissao' }, 403)
 
-  if (corpo.acao === 'criar') return criar(admin, corpo)
-  if (corpo.acao === 'novo_link') return novoLink(admin, corpo)
-  return responder({ erro: 'acao_invalida' }, 400)
+  switch (corpo.acao) {
+    case 'criar':
+      return criar(admin, corpo)
+    case 'editar':
+      return editar(admin, corpo, quem.user.id)
+    case 'definir_ativo':
+      return definirAtivo(admin, corpo, quem.user.id)
+    case 'novo_link':
+      return novoLink(admin, corpo)
+    default:
+      return responder({ erro: 'acao_invalida' }, 400)
+  }
 })
