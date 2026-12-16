@@ -1,26 +1,41 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { AuthProvider } from '@/contexts/AuthProvider'
+import Layout from '@/components/Layout'
+import RotaProtegida from '@/components/RotaProtegida'
+import Entrar from '@/pages/Entrar'
 import EventoPublico from '@/pages/EventoPublico'
-
-function EmConstrucao({ titulo }: { titulo: string }) {
-  return (
-    <main className="mx-auto max-w-md p-6">
-      <h1 className="text-xl font-semibold">{titulo}</h1>
-      <p className="mt-2 text-slate-600">Em construção.</p>
-    </main>
-  )
-}
+import Painel from '@/pages/Painel'
+import Usuarios from '@/pages/Usuarios'
 
 export default function App() {
   return (
-    <Routes>
-      {/* Formulário público do evento (aberto via QR code) */}
-      <Route path="/e/:slug" element={<EventoPublico />} />
+    <AuthProvider>
+      <Routes>
+        {/* Público: formulário do evento (aberto via QR code) e login */}
+        <Route path="/e/:slug" element={<EventoPublico />} />
+        <Route path="/entrar" element={<Entrar />} />
 
-      {/* Área interna (login do Supabase Auth) */}
-      <Route path="/entrar" element={<EmConstrucao titulo="Entrar" />} />
-      <Route path="/painel" element={<EmConstrucao titulo="Painel" />} />
+        {/* Área interna: exige login e perfil ativo */}
+        <Route
+          element={
+            <RotaProtegida>
+              <Layout />
+            </RotaProtegida>
+          }
+        >
+          <Route path="/painel" element={<Painel />} />
+          <Route
+            path="/usuarios"
+            element={
+              <RotaProtegida papeis={['administrador']}>
+                <Usuarios />
+              </RotaProtegida>
+            }
+          />
+        </Route>
 
-      <Route path="*" element={<Navigate to="/entrar" replace />} />
-    </Routes>
+        <Route path="*" element={<Navigate to="/painel" replace />} />
+      </Routes>
+    </AuthProvider>
   )
 }
