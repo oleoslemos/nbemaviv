@@ -97,14 +97,14 @@ function CartaoEvento({ evento: e, podeEditar }: { evento: Evento; podeEditar: b
         </div>
       </div>
 
-      <div className="relative z-10 flex items-center justify-end gap-2 border-t border-tinta-100 px-5 py-3 pl-6">
-        <div className="flex shrink-0 gap-2">
+      <div className="relative z-10 flex border-t border-tinta-100 px-4 py-3 pl-5">
+        <div className="flex w-full gap-2 sm:justify-end">
           {podeEditar && (
-            <Link to={`/eventos/${e.id}/editar`} className="btn-fantasma btn-pequeno" aria-label={`Editar ${e.nome}`}>
+            <Link to={`/eventos/${e.id}/editar`} className="btn-fantasma btn-pequeno flex-1 sm:flex-none" aria-label={`Editar ${e.nome}`}>
               <Pencil className="size-4" aria-hidden /> Editar
             </Link>
           )}
-          <Link to={`/eventos/${e.id}`} className="btn-secundario btn-pequeno">
+          <Link to={`/eventos/${e.id}`} className="btn-secundario btn-pequeno flex-1 sm:flex-none">
             <QrCode className="size-4" aria-hidden /> QR code
           </Link>
         </div>
@@ -156,7 +156,7 @@ export default function Eventos() {
 
       {eventos && eventos.length > 0 && (
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="relative md:w-80">
+          <div className="relative md:w-72">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-tinta-500" aria-hidden />
             <input
               type="search"
@@ -167,19 +167,19 @@ export default function Eventos() {
               onChange={(e) => setBusca(e.target.value)}
             />
           </div>
-          <div role="group" aria-label="Filtrar por situação" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
+          <div role="group" aria-label="Filtrar por situação" className="grid grid-cols-4 gap-2 md:w-[24rem]">
             {FILTROS.map((f) => (
               <button
                 key={f.id}
                 type="button"
                 aria-pressed={filtro === f.id}
                 onClick={() => setFiltro(f.id)}
-                className={`flex min-h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition ${
-                  filtro === f.id ? 'bg-marca-600 text-white shadow-sm' : 'bg-white text-tinta-700 ring-1 ring-inset ring-tinta-200 hover:bg-marca-50'
+                className={`flex min-h-14 flex-col items-center justify-center rounded-xl px-1 py-1.5 transition ${
+                  filtro === f.id ? 'bg-marca-600 text-white shadow-sm' : 'bg-white text-tinta-700 ring-1 ring-inset ring-tinta-200/70 hover:bg-marca-50'
                 }`}
               >
-                {f.rotulo}
-                <span className={`text-xs ${filtro === f.id ? 'text-marca-100' : 'text-tinta-500'}`}>{contagem[f.id]}</span>
+                <span className="text-lg font-semibold leading-none">{contagem[f.id]}</span>
+                <span className={`mt-1 text-[11px] font-medium leading-none ${filtro === f.id ? 'text-marca-100' : 'text-tinta-600'}`}>{f.rotulo}</span>
               </button>
             ))}
           </div>
@@ -213,7 +213,7 @@ export default function Eventos() {
       )}
 
       {visiveis.length > 0 && (
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-3 pb-16 sm:grid-cols-2 sm:gap-4 lg:pb-0 xl:grid-cols-3">
           {visiveis.map((e) => (
             <CartaoEvento key={e.id} evento={e} podeEditar={podeEditarEvento(perfil, e)} />
           ))}
@@ -223,9 +223,11 @@ export default function Eventos() {
       {podeCriar && (
         <Link
           to="/eventos/novo"
-          className="btn-destaque fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 z-20 min-h-12 rounded-full px-5 text-sm shadow-elevado lg:hidden print:hidden"
+          aria-label="Novo evento"
+          title="Novo evento"
+          className="btn-destaque fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-20 size-14 min-h-0 rounded-full p-0 shadow-elevado lg:hidden print:hidden"
         >
-          <Plus className="size-6" aria-hidden /> Novo evento
+          <Plus className="size-7" strokeWidth={2.2} aria-hidden />
         </Link>
       )}
     </>

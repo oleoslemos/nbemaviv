@@ -65,8 +65,8 @@ export default {
         },
       },
       animation: {
-        entrada: 'entrada 0.28s ease-out both',
-        surgir: 'surgir 0.22s ease-out both',
+        entrada: 'entrada 0.28s ease-out backwards',
+        surgir: 'surgir 0.22s ease-out backwards',
       },
     },
   },

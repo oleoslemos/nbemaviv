@@ -137,7 +137,7 @@ export function Campo({
     <label className="block">
       <span className="rotulo">{rotulo}</span>
       {children}
-      {dica && <span className="mt-1 block text-xs text-tinta-600">{dica}</span>}
+      {dica && <span className="mt-1.5 block text-[13px] text-tinta-600 lg:mt-1 lg:text-xs">{dica}</span>}
     </label>
   )
 }
@@ -153,11 +153,11 @@ export function Secao({
   children: ReactNode
 }) {
   return (
-    <fieldset className="cartao flex flex-col gap-4 p-4 sm:p-5">
+    <fieldset className="cartao flex flex-col gap-5 p-4 sm:p-5 lg:gap-4">
       <legend className="sr-only">{titulo}</legend>
       <div aria-hidden>
-        <h2 className="text-[15px] font-semibold text-tinta">{titulo}</h2>
-        {descricao && <p className="text-[13px] text-tinta-600">{descricao}</p>}
+        <h2 className="text-base font-semibold text-tinta lg:text-[15px]">{titulo}</h2>
+        {descricao && <p className="mt-0.5 text-sm text-tinta-600 lg:text-[13px]">{descricao}</p>}
       </div>
       {children}
     </fieldset>

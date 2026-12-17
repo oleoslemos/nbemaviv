@@ -61,15 +61,15 @@
     @apply btn text-marca-700 hover:bg-marca-50;
   }
   .btn-pequeno {
-    @apply min-h-9 rounded-md px-3 py-1.5 text-[13px] lg:min-h-8;
+    @apply min-h-10 rounded-lg px-3.5 py-1.5 text-sm lg:min-h-8 lg:rounded-md lg:px-3 lg:text-[13px];
   }
 
   /* Campos de formulário (16px evita o zoom automático do iPhone) */
   .campo {
-    @apply w-full rounded-lg border border-tinta-200 bg-white px-3 py-2 text-base text-tinta transition placeholder:text-tinta-500 focus:border-marca-500 focus:outline-none focus:ring-[3px] focus:ring-marca-500/15 disabled:bg-tinta-100 disabled:text-tinta-500;
+    @apply min-h-12 w-full rounded-lg border border-tinta-200 bg-white px-3.5 py-2.5 text-base lg:min-h-10 lg:px-3 lg:py-2 text-tinta transition placeholder:text-tinta-500 focus:border-marca-500 focus:outline-none focus:ring-[3px] focus:ring-marca-500/15 disabled:bg-tinta-100 disabled:text-tinta-500;
   }
   .rotulo {
-    @apply mb-1 block text-[13px] font-medium text-tinta-700;
+    @apply mb-1.5 block text-sm font-medium text-tinta-700 lg:mb-1 lg:text-[13px];
   }
 
   .cartao {

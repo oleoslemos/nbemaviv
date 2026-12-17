@@ -105,7 +105,7 @@ function Formulario({ pesquisas, evento }: Props) {
   }
 
   return (
-    <form onSubmit={enviar} className="flex max-w-2xl flex-col gap-5">
+    <form onSubmit={enviar} className="flex max-w-2xl flex-col gap-4 lg:gap-5">
       <Secao titulo="Informações" descricao="Aparecem para quem abrir o QR code.">
         <Campo rotulo="Nome do evento">
           <input
@@ -134,7 +134,7 @@ function Formulario({ pesquisas, evento }: Props) {
             className="campo resize-y"
             value={descricao}
             onChange={(e) => setDescricao(e.target.value)}
-            rows={3}
+            rows={4}
             maxLength={500}
           />
         </Campo>
@@ -147,7 +147,7 @@ function Formulario({ pesquisas, evento }: Props) {
             return (
               <label
                 key={p.id}
-                className={`flex items-start gap-3 rounded-xl p-3.5 transition focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-marca-500 ${
+                className={`flex items-start gap-3 rounded-xl p-4 transition focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-marca-500 ${
                   selecionada ? 'bg-marca-50 ring-2 ring-marca-500' : 'bg-white ring-1 ring-tinta-200 hover:ring-marca-300'
                 } ${pesquisaTravada ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'}`}
               >
@@ -168,8 +168,8 @@ function Formulario({ pesquisas, evento }: Props) {
                   {selecionada && <Check className="size-3 text-white" strokeWidth={4} />}
                 </span>
                 <span className="min-w-0">
-                  <span className="block font-semibold text-tinta">{p.nome}</span>
-                  {p.descricao && <span className="mt-0.5 block text-sm text-tinta-600">{p.descricao}</span>}
+                  <span className="block text-base font-semibold text-tinta lg:text-sm">{p.nome}</span>
+                  {p.descricao && <span className="mt-1 block text-sm leading-snug text-tinta-600">{p.descricao}</span>}
                 </span>
               </label>
             )
@@ -204,13 +204,13 @@ function Formulario({ pesquisas, evento }: Props) {
           </Campo>
         </div>
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Atalhos de validade">
-          <span className="text-sm text-tinta-600">Encerrar em:</span>
+          <span className="w-full text-sm text-tinta-600 sm:w-auto">Encerrar em:</span>
           {ATALHOS_VALIDADE.map((a) => (
             <button
               key={a.dias}
               type="button"
               onClick={() => setValidoAte(fimDoDia(validoDe, a.dias))}
-              className="btn-secundario btn-pequeno rounded-full"
+              className="btn-secundario btn-pequeno flex-1 rounded-full sm:flex-none"
             >
               {a.rotulo}
             </button>
