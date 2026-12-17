@@ -51,8 +51,8 @@ export default {
         sans: ['"Plus Jakarta Sans Variable"', ...defaultTheme.fontFamily.sans],
       },
       boxShadow: {
-        cartao: '0 1px 2px rgb(14 34 56 / 0.06), 0 6px 20px -6px rgb(14 34 56 / 0.10)',
-        elevado: '0 12px 32px -10px rgb(13 90 174 / 0.45)',
+        cartao: '0 1px 2px rgb(14 34 56 / 0.04), 0 4px 14px -6px rgb(14 34 56 / 0.08)',
+        elevado: '0 10px 28px -12px rgb(13 90 174 / 0.28)',
       },
       keyframes: {
         entrada: {

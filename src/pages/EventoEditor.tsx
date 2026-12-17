@@ -147,7 +147,7 @@ function Formulario({ pesquisas, evento }: Props) {
             return (
               <label
                 key={p.id}
-                className={`flex items-start gap-3 rounded-2xl p-4 transition focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-marca-500 ${
+                className={`flex items-start gap-3 rounded-xl p-3.5 transition focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-marca-500 ${
                   selecionada ? 'bg-marca-50 ring-2 ring-marca-500' : 'bg-white ring-1 ring-tinta-200 hover:ring-marca-300'
                 } ${pesquisaTravada ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'}`}
               >
@@ -168,7 +168,7 @@ function Formulario({ pesquisas, evento }: Props) {
                   {selecionada && <Check className="size-3 text-white" strokeWidth={4} />}
                 </span>
                 <span className="min-w-0">
-                  <span className="block font-bold text-tinta">{p.nome}</span>
+                  <span className="block font-semibold text-tinta">{p.nome}</span>
                   {p.descricao && <span className="mt-0.5 block text-sm text-tinta-600">{p.descricao}</span>}
                 </span>
               </label>
@@ -284,8 +284,8 @@ export default function EventoEditor() {
       <>
         <CabecalhoPagina titulo={titulo} voltar={voltar} />
         <div className="flex max-w-2xl flex-col gap-5">
-          <Esqueleto className="h-64 rounded-2xl" />
-          <Esqueleto className="h-48 rounded-2xl" />
+          <Esqueleto className="h-64 rounded-xl" />
+          <Esqueleto className="h-48 rounded-xl" />
         </div>
       </>
     )

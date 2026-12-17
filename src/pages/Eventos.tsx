@@ -29,7 +29,7 @@ const BARRA: Record<SituacaoEvento, string> = {
 function Progresso({ total, limite }: { total: number; limite: number | null }) {
   if (!limite) {
     return (
-      <p className="flex items-center gap-2 text-sm font-semibold text-tinta">
+      <p className="flex items-center gap-2 text-sm font-medium text-tinta">
         <Users className="size-4 text-tinta-500" aria-hidden />
         {total} {total === 1 ? 'cadastro' : 'cadastros'}
       </p>
@@ -38,7 +38,7 @@ function Progresso({ total, limite }: { total: number; limite: number | null }) 
   const pct = Math.min(100, Math.round((total / limite) * 100))
   return (
     <div>
-      <div className="flex items-center justify-between text-sm font-semibold">
+      <div className="flex items-center justify-between text-[13px] font-medium">
         <span>
           {total} de {limite} cadastros
         </span>
@@ -49,7 +49,7 @@ function Progresso({ total, limite }: { total: number; limite: number | null }) 
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pct}
-        className="mt-1.5 h-2 overflow-hidden rounded-full bg-tinta-100"
+        className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-tinta-100"
       >
         <div
           className={`h-full rounded-full transition-all ${pct >= 100 ? 'bg-amber-500' : 'bg-verde-500'}`}
@@ -62,11 +62,11 @@ function Progresso({ total, limite }: { total: number; limite: number | null }) 
 
 function CartaoEvento({ evento: e, podeEditar }: { evento: Evento; podeEditar: boolean }) {
   return (
-    <li className="cartao group relative flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-elevado">
-      <span aria-hidden className={`pointer-events-none absolute inset-y-0 left-0 z-20 w-1.5 ${BARRA[e.situacao]}`} />
-      <div className="flex flex-1 flex-col gap-3 p-5 pl-6">
+    <li className="cartao group relative flex flex-col overflow-hidden transition hover:ring-marca-200">
+      <span aria-hidden className={`pointer-events-none absolute inset-y-0 left-0 z-20 w-1 ${BARRA[e.situacao]}`} />
+      <div className="flex flex-1 flex-col gap-2.5 p-4 pl-5">
         <div className="flex items-start justify-between gap-3">
-          <h2 className="text-lg font-bold leading-snug text-tinta">
+          <h2 className="text-base font-semibold leading-snug text-tinta">
             {/* Link esticado: o cartão inteiro abre o evento */}
             <Link to={`/eventos/${e.id}`} className="after:absolute after:inset-0 after:content-['']">
               {e.nome}
@@ -75,7 +75,7 @@ function CartaoEvento({ evento: e, podeEditar }: { evento: Evento; podeEditar: b
           <StatusEvento situacao={e.situacao} />
         </div>
 
-        <ul className="flex flex-col gap-1.5 text-sm text-tinta-600">
+        <ul className="flex flex-col gap-1.5 text-[13px] text-tinta-600">
           {e.local && (
             <li className="flex items-center gap-2">
               <MapPin className="size-4 shrink-0 text-tinta-500" aria-hidden />
@@ -223,7 +223,7 @@ export default function Eventos() {
       {podeCriar && (
         <Link
           to="/eventos/novo"
-          className="btn-destaque fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 z-20 min-h-14 rounded-2xl px-5 text-base shadow-elevado lg:hidden print:hidden"
+          className="btn-destaque fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 z-20 min-h-12 rounded-full px-5 text-sm shadow-elevado lg:hidden print:hidden"
         >
           <Plus className="size-6" aria-hidden /> Novo evento
         </Link>

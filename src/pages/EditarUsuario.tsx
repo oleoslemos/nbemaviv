@@ -33,7 +33,7 @@ export default function EditarUsuario() {
     return (
       <>
         <CabecalhoPagina titulo="Editar usuário" voltar={VOLTAR} />
-        <Esqueleto className="h-80 max-w-2xl rounded-2xl" />
+        <Esqueleto className="h-80 max-w-2xl rounded-xl" />
       </>
     )
   }

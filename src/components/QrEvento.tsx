@@ -43,10 +43,10 @@ export default function QrEvento({ nome, url, arquivo }: Props) {
 
   return (
     <div className="cartao flex flex-col items-center gap-5 p-5 sm:p-7 print:gap-8 print:shadow-none">
-      <p className="hidden text-center text-4xl font-extrabold print:block">{nome}</p>
+      <p className="hidden text-center text-2xl font-semibold print:block">{nome}</p>
 
       {/* Desenhado em alta resolução (serve para baixar e imprimir) e reduzido pela largura do contêiner. */}
-      <div className="w-full max-w-72 rounded-3xl bg-white p-3 shadow-cartao ring-1 ring-tinta-200 print:w-[14cm] print:max-w-none print:shadow-none print:ring-0">
+      <div className="w-full max-w-60 rounded-2xl bg-white p-3 shadow-cartao ring-1 ring-tinta-200 print:w-[14cm] print:max-w-none print:shadow-none print:ring-0">
         <QRCodeCanvas
           ref={canvas}
           value={url}

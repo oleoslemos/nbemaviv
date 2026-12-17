@@ -116,7 +116,7 @@ export default function FormularioUsuario({ inicial, rotuloBotao, rotuloEnviando
             return (
               <label
                 key={p}
-                className={`flex flex-col gap-1 rounded-2xl p-4 transition focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-marca-500 ${
+                className={`flex flex-col gap-1 rounded-xl p-3.5 transition focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-marca-500 ${
                   selecionado ? 'bg-marca-50 ring-2 ring-marca-500' : 'bg-white ring-1 ring-tinta-200 hover:ring-marca-300'
                 } ${papelTravado ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'}`}
               >
@@ -128,7 +128,7 @@ export default function FormularioUsuario({ inicial, rotuloBotao, rotuloEnviando
                   disabled={papelTravado}
                   onChange={() => setPapel(p)}
                 />
-                <span className="flex items-center justify-between gap-2 font-bold text-tinta">
+                <span className="flex items-center justify-between gap-2 font-semibold text-tinta">
                   {ROTULO_PAPEL[p]}
                   {selecionado && <Check className="size-4 text-marca-600" strokeWidth={3} aria-hidden />}
                 </span>

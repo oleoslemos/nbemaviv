@@ -17,11 +17,10 @@ por QR code. Sem funções financeiras. Stack e passos de instalação: veja `RE
 - Código limpo, reaproveitado, boas práticas de UX/UI. Textos da tela em português.
 
 ## Onde estamos
-- Etapa 1 pronta: login, perfis, papéis.
+- Etapa 1 pronta: login, perfis, papéis, página de teste do evento.
 - Cadastro de usuários pelo administrador (tela + função `bemaviv-usuarios`): implementado, com editar e desativar; migrations até a 0005.
 - Etapa 2 (painel de eventos + QR code): implementada; migration 0006. Falta testar com dados reais.
-- Formulário público do QR code (`/e/:slug`): implementado em passos (dados, endereço com CEP e GPS, pesquisa, LGPD). Logo oficial aplicada.
-- Próximas: lista de contatos e aprovação, pesquisa de rua, sincronização. Pendente: revisão jurídica do texto de LGPD.
+- Próximas: formulário público do evento (hoje `/e/:slug` é só uma página de teste), pesquisa de rua, aprovação/sincronização.
 - Redesenho visual (17/12/2026): identidade Bem Aviv (azul #0d5aae, verde #6caf1d, verde claro #96c660, azul claro #80add7, fundo #e5eef2; só tema claro), fonte Plus Jakarta Sans, ícones lucide-react, menu lateral no computador e barra inferior no celular, telas divididas por rota. Tokens em `tailwind.config.js` e componentes em `src/index.css` e `src/components/ui.tsx`. O símbolo em `src/components/Marca.tsx` é provisório: trocar pelo logo oficial.
 - Eventos: administrador e distribuidor criam; distribuidor edita/pausa só os próprios (migration 0007). Representante só consulta.
 - Redesenho das tabelas: adiado pelo Leonardo (ainda não sabe o que ajustar).
@@ -30,3 +29,8 @@ por QR code. Sem funções financeiras. Stack e passos de instalação: veja `RE
 1. A fonte da verdade é o repositório no GitHub (oleoslemos/nbemaviv), não o chat.
 2. Ao terminar uma sessão: baixe o zip entregue, faça commit e atualize "Onde estamos" acima.
 3. Ao começar em outra conta: envie o zip atual (ou este arquivo) e diga qual é a tarefa.
+
+## Visual (17/12)
+- Referência de projeto: tela 1920x1080. `html` usa 16px e cai para 14px a partir de 1024px (`src/index.css`), então todo o `rem` escala junto.
+- Direção: leve e sutil. Cartões brancos com borda fina, sombras suaves, títulos `font-semibold`, sem degradês fortes.
+- Logo oficial em `public/logo-bem-aviv.png` (fundo transparente) e folhas em `public/folhas.png`. Use `<Marca />` e `<Folhas />`. Ícones do app e favicon são PNG (`icone-*.png`).

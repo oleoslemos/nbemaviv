@@ -73,36 +73,3 @@ export function formatarPeriodo(deIso: string, ateIso: string): string {
   if (de.toDateString() === ate.toDateString()) return `${dia(de)} · ${hora(de)} às ${hora(ate)}`
   return `${dia(de)} ${hora(de)} → ${dia(ate)} ${hora(ate)}`
 }
-
-/** 88010400 vira 88010-400. */
-export function mascararCep(valor: string): string {
-  const d = somenteDigitos(valor).slice(0, 8)
-  return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d
-}
-
-/** Idade em anos completos a partir de "AAAA-MM-DD"; null se a data não existir. */
-export function calcularIdade(nascimento: string, hoje: Date = new Date()): number | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(nascimento)
-  if (!m) return null
-  const ano = Number(m[1])
-  const mes = Number(m[2])
-  const dia = Number(m[3])
-  const data = new Date(ano, mes - 1, dia)
-  if (data.getFullYear() !== ano || data.getMonth() !== mes - 1 || data.getDate() !== dia) return null
-  let idade = hoje.getFullYear() - ano
-  if (hoje.getMonth() < mes - 1 || (hoje.getMonth() === mes - 1 && hoje.getDate() < dia)) idade -= 1
-  return idade
-}
-
-const PARTICULAS = new Set(['da', 'de', 'do', 'das', 'dos', 'e'])
-
-/** "MARIA DA SILVA" ou "maria da silva" vira "Maria da Silva". */
-export function nomeProprio(nome: string): string {
-  return nome
-    .trim()
-    .replace(/\s+/g, ' ')
-    .toLocaleLowerCase('pt-BR')
-    .split(' ')
-    .map((p, i) => (i > 0 && PARTICULAS.has(p) ? p : p.charAt(0).toLocaleUpperCase('pt-BR') + p.slice(1)))
-    .join(' ')
-}

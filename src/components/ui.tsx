@@ -19,7 +19,7 @@ export function Aviso({ tom = 'info', children }: { tom?: TomAvisoInline; childr
   return (
     <div
       role={tom === 'erro' ? 'alert' : 'status'}
-      className={`flex items-start gap-2.5 rounded-xl p-3 text-sm leading-snug ring-1 ring-inset ${classe}`}
+      className={`flex items-start gap-2.5 rounded-lg p-3 text-[13px] leading-snug ring-1 ring-inset ${classe}`}
     >
       <Icone className="mt-0.5 size-[18px] shrink-0" aria-hidden />
       <div className="min-w-0">{children}</div>
@@ -29,14 +29,14 @@ export function Aviso({ tom = 'info', children }: { tom?: TomAvisoInline; childr
 
 /* ---------- Esqueleto de carregamento ---------- */
 export function Esqueleto({ className = '' }: { className?: string }) {
-  return <div aria-hidden className={`animate-pulse rounded-xl bg-tinta-200/70 ${className}`} />
+  return <div aria-hidden className={`animate-pulse rounded-lg bg-tinta-200/60 ${className}`} />
 }
 
 export function ListaEsqueleto({ linhas = 3, altura = 'h-28' }: { linhas?: number; altura?: string }) {
   return (
     <div role="status" aria-label="Carregando" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {Array.from({ length: linhas }, (_, i) => (
-        <Esqueleto key={i} className={`${altura} rounded-2xl`} />
+        <Esqueleto key={i} className={`${altura} rounded-xl`} />
       ))}
     </div>
   )
@@ -55,11 +55,11 @@ export function EstadoVazio({
   acao?: ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-tinta-300 bg-white/60 px-6 py-12 text-center">
-      <span className="grid size-14 place-items-center rounded-2xl bg-marca-100 text-marca-700">
-        <Icone className="size-7" aria-hidden />
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-tinta-300 bg-white/60 px-6 py-10 text-center">
+      <span className="grid size-11 place-items-center rounded-xl bg-marca-50 text-marca-700">
+        <Icone className="size-5" aria-hidden />
       </span>
-      <h2 className="text-lg font-bold text-tinta">{titulo}</h2>
+      <h2 className="text-base font-semibold text-tinta">{titulo}</h2>
       {children && <p className="max-w-sm text-sm text-tinta-600">{children}</p>}
       {acao}
     </div>
@@ -85,7 +85,7 @@ export function CabecalhoPagina({
       {voltar && (
         <Link
           to={voltar.para}
-          className="-ml-2 inline-flex min-h-9 w-fit items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-marca-700 hover:bg-marca-50"
+          className="-ml-2 inline-flex min-h-9 w-fit items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-marca-700 hover:bg-marca-50"
         >
           <ArrowLeft className="size-4" aria-hidden />
           {voltar.rotulo}
@@ -94,10 +94,10 @@ export function CabecalhoPagina({
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="text-2xl font-extrabold tracking-tight text-tinta sm:text-3xl">{titulo}</h1>
+            <h1 className="text-xl font-semibold tracking-tight text-tinta sm:text-2xl">{titulo}</h1>
             {selo}
           </div>
-          {descricao && <p className="mt-1 text-sm text-tinta-600 sm:text-base">{descricao}</p>}
+          {descricao && <p className="mt-0.5 text-sm text-tinta-600">{descricao}</p>}
         </div>
         {acoes && <div className="flex flex-wrap items-center gap-2">{acoes}</div>}
       </div>
@@ -116,7 +116,7 @@ export function Avatar({ nome, papel, className = 'size-11' }: { nome: string; p
   return (
     <span
       aria-hidden
-      className={`grid shrink-0 place-items-center rounded-full text-sm font-bold ${COR_PAPEL[papel]} ${className}`}
+      className={`grid shrink-0 place-items-center rounded-full text-xs font-semibold ${COR_PAPEL[papel]} ${className}`}
     >
       {iniciais(nome)}
     </span>
@@ -137,7 +137,7 @@ export function Campo({
     <label className="block">
       <span className="rotulo">{rotulo}</span>
       {children}
-      {dica && <span className="mt-1.5 block text-xs text-tinta-600">{dica}</span>}
+      {dica && <span className="mt-1 block text-xs text-tinta-600">{dica}</span>}
     </label>
   )
 }
@@ -153,11 +153,11 @@ export function Secao({
   children: ReactNode
 }) {
   return (
-    <fieldset className="cartao flex flex-col gap-4 p-5 sm:p-6">
+    <fieldset className="cartao flex flex-col gap-4 p-4 sm:p-5">
       <legend className="sr-only">{titulo}</legend>
       <div aria-hidden>
-        <h2 className="text-base font-bold text-tinta">{titulo}</h2>
-        {descricao && <p className="text-sm text-tinta-600">{descricao}</p>}
+        <h2 className="text-[15px] font-semibold text-tinta">{titulo}</h2>
+        {descricao && <p className="text-[13px] text-tinta-600">{descricao}</p>}
       </div>
       {children}
     </fieldset>

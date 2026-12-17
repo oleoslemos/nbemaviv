@@ -63,7 +63,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
             <div
               key={t.id}
               role={t.tom === 'erro' ? 'alert' : 'status'}
-              className="pointer-events-auto flex max-w-md animate-surgir items-center gap-2.5 rounded-2xl bg-tinta px-4 py-3 text-sm font-medium text-white shadow-elevado"
+              className="pointer-events-auto flex max-w-md animate-surgir items-center gap-2.5 rounded-xl bg-tinta px-4 py-2.5 text-sm font-medium text-white shadow-elevado"
             >
               <Icone className={`size-5 shrink-0 ${COR[t.tom]}`} aria-hidden />
               {t.texto}
@@ -81,12 +81,12 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
         onClick={(e) => {
           if (e.target === dialogo.current) responder(false)
         }}
-        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-3xl bg-white p-0 shadow-elevado backdrop:bg-tinta/50 backdrop:backdrop-blur-sm"
+        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white p-0 shadow-elevado backdrop:bg-tinta/50 backdrop:backdrop-blur-sm"
       >
         {pendente && (
           <div className="flex animate-surgir flex-col gap-4 p-6">
             <div>
-              <h2 className="text-lg font-bold text-tinta">{pendente.opcoes.titulo}</h2>
+              <h2 className="text-base font-semibold text-tinta">{pendente.opcoes.titulo}</h2>
               {pendente.opcoes.mensagem && (
                 <p className="mt-1.5 text-sm leading-relaxed text-tinta-600">{pendente.opcoes.mensagem}</p>
               )}

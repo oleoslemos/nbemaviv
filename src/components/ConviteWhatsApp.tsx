@@ -20,7 +20,7 @@ export default function ConviteWhatsApp({ convite, onFechar }: Props) {
   }
 
   return (
-    <div className="relative flex animate-surgir flex-col gap-4 overflow-hidden rounded-2xl bg-verde-50 p-5 ring-1 ring-inset ring-verde-200">
+    <div className="relative flex animate-surgir flex-col gap-4 overflow-hidden rounded-xl bg-verde-50 p-4 ring-1 ring-inset ring-verde-200">
       <span aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-verde-500" />
       {onFechar && (
         <button

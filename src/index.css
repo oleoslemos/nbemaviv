@@ -6,6 +6,15 @@
   html {
     -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
+    /* Escala: tudo é medido em rem. Celular e tablet em pé = 16px; computador (1024px ou mais) = 14px.
+       Para deixar o computador maior ou menor, mude só este número. */
+    font-size: 16px;
+  }
+
+  @media (min-width: 1024px) {
+    html {
+      font-size: 14px;
+    }
   }
 
   body {
@@ -31,10 +40,10 @@
 @layer components {
   /* Botões: área de toque de 44px, ótimos no celular e no mouse */
   .btn {
-    @apply inline-flex min-h-11 select-none items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60;
+    @apply inline-flex min-h-11 select-none items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60 lg:min-h-10;
   }
   .btn-primario {
-    @apply btn bg-marca-600 text-white shadow-sm hover:bg-marca-700;
+    @apply btn bg-marca-600 text-white hover:bg-marca-700;
   }
   .btn-destaque {
     @apply btn bg-verde-500 text-tinta shadow-sm hover:bg-verde-400;
@@ -52,22 +61,22 @@
     @apply btn text-marca-700 hover:bg-marca-50;
   }
   .btn-pequeno {
-    @apply min-h-9 rounded-lg px-3 py-1.5 text-[13px];
+    @apply min-h-9 rounded-md px-3 py-1.5 text-[13px] lg:min-h-8;
   }
 
   /* Campos de formulário (16px evita o zoom automático do iPhone) */
   .campo {
-    @apply w-full rounded-xl border border-tinta-200 bg-white px-3.5 py-2.5 text-base text-tinta transition placeholder:text-tinta-500 focus:border-marca-500 focus:outline-none focus:ring-4 focus:ring-marca-500/15 disabled:bg-tinta-100 disabled:text-tinta-500;
+    @apply w-full rounded-lg border border-tinta-200 bg-white px-3 py-2 text-base text-tinta transition placeholder:text-tinta-500 focus:border-marca-500 focus:outline-none focus:ring-[3px] focus:ring-marca-500/15 disabled:bg-tinta-100 disabled:text-tinta-500;
   }
   .rotulo {
-    @apply mb-1.5 block text-sm font-semibold text-tinta-700;
+    @apply mb-1 block text-[13px] font-medium text-tinta-700;
   }
 
   .cartao {
-    @apply rounded-2xl bg-white shadow-cartao;
+    @apply rounded-xl bg-white shadow-cartao ring-1 ring-tinta-200/50;
   }
   .selo {
-    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold;
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium;
   }
 }
 

@@ -36,8 +36,8 @@ export default function EventoDetalhe() {
   if (eventos === null) {
     return (
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
-        <Esqueleto className="h-72 rounded-2xl lg:order-first" />
-        <Esqueleto className="h-96 rounded-2xl" />
+        <Esqueleto className="h-72 rounded-xl lg:order-first" />
+        <Esqueleto className="h-96 rounded-xl" />
       </div>
     )
   }

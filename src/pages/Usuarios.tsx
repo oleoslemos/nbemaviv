@@ -136,7 +136,7 @@ export default function Usuarios() {
       {usuarios === null && !erro && (
         <div className="flex flex-col gap-3">
           {[0, 1, 2].map((i) => (
-            <Esqueleto key={i} className="h-24 rounded-2xl" />
+            <Esqueleto key={i} className="h-24 rounded-xl" />
           ))}
         </div>
       )}
@@ -157,7 +157,7 @@ export default function Usuarios() {
                 <Avatar nome={u.nome} papel={u.papel} className={`size-12 ${u.ativo ? '' : 'grayscale'}`} />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <p className="truncate font-bold text-tinta">{u.nome}</p>
+                    <p className="truncate font-semibold text-tinta">{u.nome}</p>
                     {ehEu && <span className="text-xs font-semibold text-tinta-500">(você)</span>}
                   </div>
                   <span className={`selo mt-1 ${u.ativo ? SELO_PAPEL[u.papel] : 'bg-tinta-200 text-tinta-700'}`}>
