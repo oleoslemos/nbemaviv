@@ -8,9 +8,9 @@ type Props = {
 export default function Progresso({ rotulos, atual }: Props) {
   return (
     <nav aria-label="Progresso do cadastro">
-      <p className="text-sm font-bold text-white">
+      <p className="text-sm font-semibold text-tinta">
         Passo {atual} de {rotulos.length}
-        <span className="font-semibold text-marca-100"> · {rotulos[atual - 1]}</span>
+        <span className="font-medium text-marca-700"> · {rotulos[atual - 1]}</span>
       </p>
       <div
         role="progressbar"
@@ -24,7 +24,7 @@ export default function Progresso({ rotulos, atual }: Props) {
           <span
             key={rotulo}
             className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
-              i < atual ? 'bg-verde-400' : 'bg-white/25'
+              i < atual ? 'bg-verde-500' : 'bg-tinta-200'
             }`}
           />
         ))}
