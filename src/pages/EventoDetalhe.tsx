@@ -1,13 +1,13 @@
 import { useState, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { CalendarDays, ClipboardList, MapPin, Pause, Pencil, Play, UserRound, Users, type LucideIcon } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { CalendarDays, ClipboardList, MapPin, Pause, Pencil, Play, Trash2, UserRound, Users, type LucideIcon } from 'lucide-react'
 import QrEvento from '@/components/QrEvento'
 import StatusEvento from '@/components/StatusEvento'
 import { Aviso, CabecalhoPagina, Esqueleto } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { useEventos } from '@/hooks/useEventos'
 import { useFeedback } from '@/hooks/useFeedback'
-import { definirEventoAtivo, podeEditarEvento, urlPublica, type Evento } from '@/lib/eventos'
+import { definirEventoAtivo, excluirEvento, podeEditarEvento, urlPublica, type Evento } from '@/lib/eventos'
 import { formatarDataHora } from '@/lib/formatos'
 
 function Linha({ icone: Icone, rotulo, children }: { icone: LucideIcon; rotulo: string; children: ReactNode }) {
@@ -26,6 +26,7 @@ function Linha({ icone: Icone, rotulo, children }: { icone: LucideIcon; rotulo: 
 
 export default function EventoDetalhe() {
   const { id } = useParams()
+  const navegar = useNavigate()
   const { perfil } = useAuth()
   const { avisar, confirmar } = useFeedback()
   const { eventos, erro, recarregar } = useEventos()
@@ -75,6 +76,31 @@ export default function EventoDetalhe() {
     setOcupado(false)
   }
 
+  async function excluir(atual: Evento) {
+    const n = atual.total_cadastros
+    const ok = await confirmar({
+      titulo: 'Excluir o evento?',
+      mensagem:
+        (n > 0
+          ? `Os ${n} ${n === 1 ? 'cadastro recebido continua' : 'cadastros recebidos continuam'} na lista de contatos. `
+          : '') +
+        'O QR code deixa de funcionar e a exclusão não pode ser desfeita. Se só quer parar de receber cadastros, use Pausar.',
+      confirmar: 'Excluir',
+      perigo: true,
+    })
+    if (!ok) return
+    setErroAcao(null)
+    setOcupado(true)
+    const resposta = await excluirEvento(atual.id)
+    if (resposta.erro) {
+      setErroAcao(resposta.erro)
+      setOcupado(false)
+      return
+    }
+    avisar('Evento excluído.')
+    navegar('/eventos', { replace: true })
+  }
+
   const limite = evento.limite_cadastros
 
   return (
@@ -97,6 +123,9 @@ export default function EventoDetalhe() {
               >
                 {evento.ativo ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
                 {evento.ativo ? 'Pausar' : 'Reativar'}
+              </button>
+              <button type="button" disabled={ocupado} onClick={() => void excluir(evento)} className="btn-fantasma text-red-700 hover:bg-red-50">
+                <Trash2 className="size-4" aria-hidden /> Excluir
               </button>
             </>
           )

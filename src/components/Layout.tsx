@@ -1,12 +1,35 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { CalendarDays, House, LogOut, Users, type LucideIcon } from 'lucide-react'
-import Marca from '@/components/Marca'
+import { CalendarDays, House, LogOut, PanelLeftClose, PanelLeftOpen, Users, type LucideIcon } from 'lucide-react'
+import Marca, { Folhas } from '@/components/Marca'
 import { Avatar } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { ehAdmin, ROTULO_PAPEL } from '@/types'
 
 type Item = { para: string; rotulo: string; icone: LucideIcon }
+
+const CHAVE_MENU = 'bemaviv-menu-recolhido'
+
+/** Lembra, neste navegador, se o menu lateral está recolhido. */
+function useMenuRecolhido() {
+  const [recolhido, setRecolhido] = useState(() => {
+    try {
+      return localStorage.getItem(CHAVE_MENU) === '1'
+    } catch {
+      return false
+    }
+  })
+  const alternar = () =>
+    setRecolhido((v) => {
+      try {
+        localStorage.setItem(CHAVE_MENU, v ? '0' : '1')
+      } catch {
+        /* sem armazenamento: vale só nesta visita */
+      }
+      return !v
+    })
+  return [recolhido, alternar] as const
+}
 
 /** Menu da conta no topo (celular): nome, papel e "Sair". */
 function MenuConta() {
@@ -63,6 +86,7 @@ function MenuConta() {
 export default function Layout() {
   const { perfil, sair } = useAuth()
   const { pathname } = useLocation()
+  const [recolhido, alternarMenu] = useMenuRecolhido()
 
   const itens: Item[] = [
     { para: '/painel', rotulo: 'Início', icone: House },
@@ -71,20 +95,38 @@ export default function Layout() {
   ]
 
   return (
-    <div className="min-h-dvh lg:pl-60 print:pl-0">
+    <div className={`min-h-dvh transition-[padding] duration-200 print:pl-0 ${recolhido ? 'lg:pl-[68px]' : 'lg:pl-60'}`}>
       {/* Barra lateral (computador e tablet na horizontal) */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col justify-between border-r border-tinta-200/70 bg-white px-4 py-6 lg:flex print:hidden">
+      <aside
+        className={`fixed inset-y-0 left-0 z-30 hidden flex-col justify-between border-r border-tinta-200/70 bg-white py-6 transition-[width] duration-200 lg:flex print:hidden ${
+          recolhido ? 'w-[68px] px-3' : 'w-60 px-4'
+        }`}
+      >
         <div className="flex flex-col gap-8">
-          <NavLink to="/painel" aria-label="Início" className="px-2">
-            <Marca className="h-16" />
-          </NavLink>
+          <div className={`flex items-center ${recolhido ? 'flex-col gap-3' : 'justify-between'}`}>
+            <NavLink to="/painel" aria-label="Início" className={recolhido ? '' : 'px-2'}>
+              {recolhido ? <Folhas className="size-9" /> : <Marca className="h-16" />}
+            </NavLink>
+            <button
+              type="button"
+              onClick={alternarMenu}
+              aria-label={recolhido ? 'Expandir menu' : 'Recolher menu'}
+              title={recolhido ? 'Expandir menu' : 'Recolher menu'}
+              aria-expanded={!recolhido}
+              className="grid size-8 shrink-0 place-items-center rounded-lg text-tinta-500 transition hover:bg-tinta-100 hover:text-marca-700"
+            >
+              {recolhido ? <PanelLeftOpen className="size-[18px]" aria-hidden /> : <PanelLeftClose className="size-[18px]" aria-hidden />}
+            </button>
+          </div>
           <nav aria-label="Principal" className="flex flex-col gap-0.5">
             {itens.map(({ para, rotulo, icone: Icone }) => (
               <NavLink
                 key={para}
                 to={para}
+                title={recolhido ? rotulo : undefined}
+                aria-label={recolhido ? rotulo : undefined}
                 className={({ isActive }) =>
-                  `relative flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition ${
+                  `relative flex min-h-10 items-center rounded-lg text-sm ${recolhido ? 'justify-center' : 'gap-3 px-3'} font-medium transition ${
                     isActive ? 'bg-marca-50 text-marca-700' : 'text-tinta-600 hover:bg-tinta-100/70 hover:text-tinta'
                   }`
                 }
@@ -92,10 +134,10 @@ export default function Layout() {
                 {({ isActive }) => (
                   <>
                     {isActive && (
-                      <span className="absolute -left-4 top-2.5 h-5 w-1 rounded-r-full bg-verde-500" aria-hidden />
+                      <span className={`absolute top-2.5 h-5 w-1 rounded-r-full bg-verde-500 ${recolhido ? '-left-3' : '-left-4'}`} aria-hidden />
                     )}
                     <Icone className="size-[18px]" strokeWidth={isActive ? 2.2 : 1.8} aria-hidden />
-                    {rotulo}
+                    {!recolhido && rotulo}
                   </>
                 )}
               </NavLink>
@@ -104,12 +146,14 @@ export default function Layout() {
         </div>
 
         {perfil && (
-          <div className="flex items-center gap-2.5 border-t border-tinta-100 pt-4">
+          <div className={`flex border-t border-tinta-100 pt-4 ${recolhido ? 'flex-col items-center gap-2' : 'items-center gap-2.5'}`}>
             <Avatar nome={perfil.nome} papel={perfil.papel} className="size-9" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] font-semibold text-tinta">{perfil.nome}</p>
-              <p className="text-xs text-tinta-600">{ROTULO_PAPEL[perfil.papel]}</p>
-            </div>
+            {!recolhido && (
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13px] font-semibold text-tinta">{perfil.nome}</p>
+                <p className="text-xs text-tinta-600">{ROTULO_PAPEL[perfil.papel]}</p>
+              </div>
+            )}
             <button
               type="button"
               onClick={() => void sair()}

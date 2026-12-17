@@ -126,6 +126,15 @@ export async function atualizarEvento(
   return error ? { dados: null, erro: traduzirErro(error) } : { dados: null, erro: null }
 }
 
+/** Exclui o evento. Os cadastros recebidos continuam na lista de contatos. */
+export async function excluirEvento(id: string): Promise<Resposta<null>> {
+  // Sem permissão, a RLS não dá erro: simplesmente não apaga nenhuma linha.
+  const { data, error } = await supabase.from('bemaviv_eventos').delete().eq('id', id).select('id')
+  if (error) return { dados: null, erro: traduzirErro(error) }
+  if (!data || data.length === 0) return { dados: null, erro: 'Você não tem permissão para excluir este evento.' }
+  return { dados: null, erro: null }
+}
+
 export async function definirEventoAtivo(id: string, ativo: boolean): Promise<Resposta<null>> {
   const { error } = await supabase.from('bemaviv_eventos').update({ ativo }).eq('id', id)
   return error ? { dados: null, erro: traduzirErro(error) } : { dados: null, erro: null }
