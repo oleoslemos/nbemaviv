@@ -25,7 +25,7 @@ export default function TelaAcesso({
         <div aria-hidden className="absolute -bottom-24 -left-10 size-72 rounded-full bg-marca-300/20 blur-3xl" />
         <div aria-hidden className="absolute right-10 top-1/2 hidden size-40 rounded-full border-[28px] border-white/5 lg:block" />
 
-        <Marca claro className="relative" />
+        <Marca claro completa altura="h-20" className="relative" />
 
         <div className="relative mt-8 lg:mt-0">
           <p className="max-w-md text-2xl font-extrabold leading-tight sm:text-3xl lg:text-5xl lg:leading-[1.1]">

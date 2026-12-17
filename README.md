@@ -98,10 +98,30 @@ docs/                        migração do sistema antigo
 | `bemaviv_respostas` | Respostas da pesquisa de cada contato (JSON) |
 | `bemaviv_textos_lgpd` | Texto de consentimento versionado |
 
+## Formulário público (QR code)
+
+`/e/<endereço-do-evento>` é a página que a pessoa abre ao ler o QR code. Não exige login e funciona primeiro no celular.
+
+1. **Início:** nome, local e validade do evento, e como o cadastro funciona.
+2. **Seus dados:** nome, WhatsApp (com máscara), e-mail e data de nascimento. Menores de 18 anos são barrados.
+3. **Endereço:** CEP (a rua, o bairro e a cidade vêm do ViaCEP) e localização por GPS, ambos opcionais.
+4. **Pesquisa:** perguntas da pesquisa escolhida no evento (marcar uma ou várias, nota de 0 a 10, texto, data e hora).
+5. **Confirmação:** resumo, texto da LGPD e aceite obrigatório. **Nada é enviado antes do aceite.**
+
+O passo atual fica na barra de endereço (`?p=2`), então o botão "voltar" do celular volta um passo sem perder o que foi digitado.
+Ao enviar, o banco recebe uma única chamada (`bemaviv_registrar_cadastro_publico`): contato e respostas juntos.
+O mesmo WhatsApp não se cadastra duas vezes no mesmo evento, e um campo-isca invisível descarta robôs.
+
+## Marca e instalação no celular
+
+Logo oficial em `public/` (`logo.png`, `logo-simples.png`, `icone-folhas.png`) e ícones do app em `icon-192.png`, `icon-512.png` e
+`apple-touch-icon.png`. O `manifest.webmanifest` permite instalar o sistema na tela inicial do celular.
+
 ## Próximas etapas
 
-1. Login e perfis (Supabase Auth)
-2. Painel de eventos: criar evento, escolher pesquisa, validade e baixar o QR code
-3. Formulário público `/e/:slug` (CEP via ViaCEP, localização por GPS, LGPD)
-4. Pesquisa de rua para usuários logados
-5. Aprovação e sincronização com `bem_aviv_clients`
+1. ~~Login e perfis (Supabase Auth)~~ feito
+2. ~~Painel de eventos e QR code~~ feito
+3. ~~Formulário público `/e/:slug` (CEP, GPS, LGPD e pesquisa)~~ feito
+4. Lista de contatos e aprovação
+5. Pesquisa de rua para usuários logados
+6. Sincronização com `bem_aviv_clients`

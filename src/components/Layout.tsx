@@ -75,7 +75,7 @@ export default function Layout() {
       {/* Barra lateral (computador e tablet na horizontal) */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col justify-between bg-gradient-to-b from-marca-800 to-marca-950 p-5 text-white lg:flex print:hidden">
         <div className="flex flex-col gap-8">
-          <Marca claro className="px-1 pt-1" />
+          <Marca claro completa altura="h-20" />
           <nav aria-label="Principal" className="flex flex-col gap-1">
             {itens.map(({ para, rotulo, icone: Icone }) => (
               <NavLink
@@ -123,7 +123,7 @@ export default function Layout() {
 
       {/* Barra superior (celular e tablet em pé) */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-tinta-200/70 bg-fundo/85 px-4 py-2.5 backdrop-blur-md lg:hidden print:hidden">
-        <Marca className="[&_svg]:size-9" />
+        <Marca altura="h-9" />
         <MenuConta />
       </header>
 
