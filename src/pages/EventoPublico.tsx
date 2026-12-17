@@ -1,92 +1,290 @@
-import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
-import { CalendarClock, CalendarX, MapPin, SearchX } from 'lucide-react'
-import Marca from '@/components/Marca'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { CalendarClock, CalendarX, CircleCheck, CloudOff, SearchX, UserCheck } from 'lucide-react'
 import { Aviso, Esqueleto } from '@/components/ui'
-import { supabase } from '@/lib/supabase'
+import Mensagem from '@/components/publico/Mensagem'
+import {
+  BarraNavegacao,
+  PassoConfirmacao,
+  PassoDados,
+  PassoEndereco,
+  PassoIntro,
+  PassoPesquisa,
+} from '@/components/publico/Passos'
+import Progresso from '@/components/publico/Progresso'
+import TelaPublica from '@/components/publico/TelaPublica'
+import {
+  FORMULARIO_VAZIO,
+  obterEventoPublico,
+  registrarCadastro,
+  validarConfirmacao,
+  validarDados,
+  validarEndereco,
+  validarPesquisa,
+  type Erros,
+  type EventoAberto,
+  type EventoPublicoDados,
+  type Formulario,
+} from '@/lib/cadastroPublico'
+import { primeiroNome } from '@/lib/formatos'
 
-type EventoPublicoDados = {
-  encontrado: boolean
-  aberto?: boolean
-  situacao?: string
-  nome?: string
-  descricao?: string
-  local?: string
+type IdPasso = 'intro' | 'dados' | 'endereco' | 'pesquisa' | 'confirmar'
+
+const ROTULO: Record<IdPasso, string> = {
+  intro: 'Início',
+  dados: 'Seus dados',
+  endereco: 'Endereço',
+  pesquisa: 'Pesquisa',
+  confirmar: 'Confirmação',
 }
 
-const MENSAGENS: Record<string, string> = {
-  inativo: 'Este evento não está mais recebendo cadastros.',
-  nao_iniciado: 'O cadastro deste evento ainda não começou. Volte mais tarde.',
-  encerrado: 'O prazo de cadastro deste evento terminou.',
-  lotado: 'As vagas de cadastro deste evento acabaram.',
+const FECHADO: Record<string, { icone: typeof CalendarX; texto: string }> = {
+  inativo: { icone: CalendarX, texto: 'Este evento não está recebendo cadastros no momento.' },
+  nao_iniciado: { icone: CalendarClock, texto: 'O cadastro deste evento ainda não começou. Volte mais tarde.' },
+  encerrado: { icone: CalendarX, texto: 'O prazo de cadastro deste evento terminou.' },
+  lotado: { icone: CalendarX, texto: 'As vagas de cadastro deste evento acabaram.' },
 }
 
-// Página de teste da ligação com o banco. O formulário completo vem na próxima etapa.
+/** Leva o foco ao primeiro campo com erro, para a pessoa ver o que falta. */
+function focarPrimeiroErro() {
+  const alvo = document.querySelector<HTMLElement>('[data-erro="true"]')
+  alvo?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  alvo?.focus({ preventScroll: true })
+}
+
+// Página aberta pelo QR code do evento: formulário em passos (dados, endereço, pesquisa e LGPD).
 export default function EventoPublico() {
-  const { slug } = useParams()
-  const [dados, setDados] = useState<EventoPublicoDados | null>(null)
-  const [erro, setErro] = useState<string | null>(null)
+  const { slug = '' } = useParams()
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
+
+  const [evento, setEvento] = useState<EventoPublicoDados | null>(null)
+  const [erroCarga, setErroCarga] = useState<string | null>(null)
+  const [recarga, setRecarga] = useState(0)
+
+  const [form, setForm] = useState<Formulario>(FORMULARIO_VAZIO)
+  const [maxPasso, setMaxPasso] = useState(0)
+  const [mostrarErros, setMostrarErros] = useState(false)
+  const [enviando, setEnviando] = useState(false)
+  const [erroEnvio, setErroEnvio] = useState<string | null>(null)
+  const [fim, setFim] = useState<{ tipo: 'ok' | 'duplicado'; nome: string } | null>(null)
 
   useEffect(() => {
-    if (!slug) return
-    supabase.rpc('bemaviv_obter_evento_publico', { p_slug: slug }).then(({ data, error }) => {
-      if (error) setErro('Não foi possível carregar o evento. Tente novamente em instantes.')
-      else setDados(data as EventoPublicoDados)
+    let vigente = true
+    setEvento(null)
+    setErroCarga(null)
+    void obterEventoPublico(slug).then((r) => {
+      if (!vigente) return
+      if (r.dados === null) setErroCarga(r.erro)
+      else setEvento(r.dados)
     })
-  }, [slug])
+    return () => {
+      vigente = false
+    }
+  }, [slug, recarga])
 
-  const Icone = !dados?.encontrado ? SearchX : dados.situacao === 'nao_iniciado' ? CalendarClock : CalendarX
+  const aberto: EventoAberto | null = evento?.encontrado && evento.aberto ? evento : null
 
-  return (
-    <div className="min-h-dvh">
-      <header className="px-5 pb-6 pt-8">
-        <div className="mx-auto flex max-w-md justify-center">
-          <Marca className="h-16" />
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-md px-4 pb-12">
-        <div className="cartao animate-surgir p-5">
-          {erro && <Aviso tom="erro">{erro}</Aviso>}
-
-          {!erro && !dados && (
-            <div className="flex flex-col gap-3" role="status" aria-label="Carregando">
-              <Esqueleto className="h-7 w-2/3" />
-              <Esqueleto className="h-4 w-1/2" />
-              <Esqueleto className="h-20" />
-            </div>
-          )}
-
-          {dados && !dados.encontrado && (
-            <div className="flex flex-col items-center gap-3 py-4 text-center">
-              <Icone className="size-10 text-tinta-400" aria-hidden />
-              <h1 className="text-lg font-semibold">Evento não encontrado</h1>
-              <p className="text-sm text-tinta-600">Confira o QR code ou o link que você recebeu.</p>
-            </div>
-          )}
-
-          {dados?.encontrado && !dados.aberto && (
-            <div className="flex flex-col items-center gap-3 py-4 text-center">
-              <Icone className="size-10 text-tinta-400" aria-hidden />
-              <h1 className="text-lg font-semibold">{dados.nome}</h1>
-              <p className="text-sm text-tinta-600">{MENSAGENS[dados.situacao ?? ''] ?? 'Cadastro indisponível.'}</p>
-            </div>
-          )}
-
-          {dados?.encontrado && dados.aberto && (
-            <div className="flex flex-col gap-3">
-              <h1 className="text-xl font-semibold tracking-tight">{dados.nome}</h1>
-              {dados.local && (
-                <p className="flex items-center gap-2 text-sm text-tinta-600">
-                  <MapPin className="size-4" aria-hidden /> {dados.local}
-                </p>
-              )}
-              {dados.descricao && <p className="text-tinta-700">{dados.descricao}</p>}
-              <Aviso tom="sucesso">Evento aberto. O formulário de cadastro entra na próxima etapa.</Aviso>
-            </div>
-          )}
-        </div>
-      </main>
-    </div>
+  const passos = useMemo<IdPasso[]>(
+    () =>
+      aberto
+        ? ['intro', 'dados', 'endereco', ...(aberto.perguntas.length > 0 ? (['pesquisa'] as const) : []), 'confirmar']
+        : [],
+    [aberto],
   )
+
+  // O passo fica na barra de endereço (?p=2): o botão "voltar" do celular volta um passo, não sai do formulário.
+  const pedido = Number.parseInt(params.get('p') ?? '0', 10)
+  const indice = Math.max(0, Math.min(Number.isNaN(pedido) ? 0 : pedido, maxPasso, passos.length - 1))
+  const idPasso: IdPasso = passos[indice] ?? 'intro'
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    document.getElementById('titulo-passo')?.focus({ preventScroll: true })
+  }, [idPasso, fim, evento])
+
+  useEffect(() => {
+    if (!aberto) return
+    document.title = `${aberto.nome} · Bem Aviv`
+    return () => {
+      document.title = 'Bem Aviv · Saúde e Longevidade'
+    }
+  }, [aberto])
+
+  const errosPasso = useMemo<Erros>(() => {
+    if (!aberto) return {}
+    switch (idPasso) {
+      case 'dados':
+        return validarDados(form)
+      case 'endereco':
+        return validarEndereco(form)
+      case 'pesquisa':
+        return validarPesquisa(aberto.perguntas, form.respostas)
+      case 'confirmar':
+        return validarConfirmacao(form)
+      default:
+        return {}
+    }
+  }, [aberto, idPasso, form])
+  const erros = mostrarErros ? errosPasso : {}
+
+  const mudar = useCallback((campos: Partial<Formulario>) => setForm((f) => ({ ...f, ...campos })), [])
+
+  function irPara(i: number, substituir = false) {
+    setMaxPasso((m) => Math.max(m, i))
+    setMostrarErros(false)
+    navigate({ search: i === 0 ? '' : `?p=${i}` }, { replace: substituir })
+  }
+
+  function concluir(tipo: 'ok' | 'duplicado') {
+    setFim({ tipo, nome: primeiroNome(form.nome) })
+    setForm(FORMULARIO_VAZIO) // não deixa dados pessoais na tela de um aparelho compartilhado
+    setMaxPasso(0)
+    navigate({ search: '' }, { replace: true })
+  }
+
+  function novoCadastro() {
+    setFim(null)
+    setForm(FORMULARIO_VAZIO)
+    setMaxPasso(0)
+    setErroEnvio(null)
+  }
+
+  async function enviar(evt: EventoAberto) {
+    setErroEnvio(null)
+    if (form.site.trim() !== '') {
+      concluir('ok') // robô: finge que deu certo, sem gravar nada
+      return
+    }
+    setEnviando(true)
+    const r = await registrarCadastro(slug, form, evt.perguntas)
+    setEnviando(false)
+    if (r.ok) return concluir('ok')
+    if (r.codigo === 'duplicado') return concluir('duplicado')
+    if (r.codigo === 'indisponivel') {
+      setRecarga((n) => n + 1) // o evento fechou enquanto a pessoa preenchia
+      return
+    }
+    setErroEnvio(r.mensagem)
+    if (r.codigo === 'whatsapp' || r.codigo === 'nome') irPara(passos.indexOf('dados'), true)
+  }
+
+  function continuar(e: FormEvent) {
+    e.preventDefault()
+    if (!aberto) return
+    if (Object.keys(errosPasso).length > 0) {
+      setMostrarErros(true)
+      requestAnimationFrame(focarPrimeiroErro)
+      return
+    }
+    if (idPasso === 'confirmar') void enviar(aberto)
+    else irPara(indice + 1)
+  }
+
+  /* ------------------------------------ telas ----------------------------------- */
+
+  let conteudo
+  if (erroCarga) {
+    conteudo = (
+      <Mensagem
+        icone={CloudOff}
+        titulo="Sem conexão"
+        acao={
+          <button type="button" onClick={() => setRecarga((n) => n + 1)} className="btn-primario">
+            Tentar de novo
+          </button>
+        }
+      >
+        {erroCarga}
+      </Mensagem>
+    )
+  } else if (!evento) {
+    conteudo = (
+      <div className="cartao flex flex-col gap-3 p-6" role="status" aria-label="Carregando">
+        <Esqueleto className="h-8 w-2/3" />
+        <Esqueleto className="h-4 w-1/2" />
+        <Esqueleto className="h-24" />
+      </div>
+    )
+  } else if (!evento.encontrado) {
+    conteudo = (
+      <Mensagem icone={SearchX} titulo="Evento não encontrado">
+        Confira o QR code ou o link que você recebeu.
+      </Mensagem>
+    )
+  } else if (!evento.aberto) {
+    const { icone, texto } = FECHADO[evento.situacao] ?? { icone: CalendarX, texto: 'Cadastro indisponível.' }
+    conteudo = (
+      <Mensagem icone={icone} titulo={evento.nome}>
+        {texto}
+      </Mensagem>
+    )
+  } else if (fim) {
+    conteudo =
+      fim.tipo === 'ok' ? (
+        <Mensagem
+          icone={CircleCheck}
+          tom="sucesso"
+          titulo={fim.nome ? `Tudo certo, ${fim.nome}!` : 'Tudo certo!'}
+          acao={
+            <button type="button" onClick={novoCadastro} className="btn-secundario mt-2">
+              Cadastrar outra pessoa
+            </button>
+          }
+        >
+          Recebemos o seu cadastro. A equipe da Bem Aviv poderá entrar em contato pelo WhatsApp informado.
+        </Mensagem>
+      ) : (
+        <Mensagem
+          icone={UserCheck}
+          tom="sucesso"
+          titulo="Você já está cadastrado(a)"
+          acao={
+            <button type="button" onClick={novoCadastro} className="btn-secundario mt-2">
+              Cadastrar outra pessoa
+            </button>
+          }
+        >
+          Este WhatsApp já foi cadastrado neste evento, então não precisa preencher de novo.
+        </Mensagem>
+      )
+  } else if (aberto) {
+    const rotulos = passos.slice(1).map((p) => ROTULO[p])
+    conteudo = (
+      <form onSubmit={continuar} noValidate className="flex flex-col gap-5">
+        {idPasso === 'intro' && <PassoIntro evento={aberto} rotulos={rotulos} />}
+        {idPasso === 'dados' && <PassoDados form={form} erros={erros} mudar={mudar} />}
+        {idPasso === 'endereco' && <PassoEndereco form={form} erros={erros} mudar={mudar} />}
+        {idPasso === 'pesquisa' && <PassoPesquisa evento={aberto} form={form} erros={erros} mudar={mudar} />}
+        {idPasso === 'confirmar' && (
+          <PassoConfirmacao
+            evento={aberto}
+            form={form}
+            erros={erros}
+            mudar={mudar}
+            editar={(passo) => irPara(passos.indexOf(passo), true)}
+          />
+        )}
+
+        {Object.keys(erros).length > 0 && idPasso !== 'confirmar' && (
+          <Aviso tom="erro">Confira os campos destacados para continuar.</Aviso>
+        )}
+        {erroEnvio && <Aviso tom="erro">{erroEnvio}</Aviso>}
+
+        <BarraNavegacao
+          aoVoltar={idPasso === 'intro' ? undefined : () => irPara(indice - 1, true)}
+          rotulo={idPasso === 'intro' ? 'Começar cadastro' : idPasso === 'confirmar' ? 'Enviar cadastro' : 'Continuar'}
+          enviando={enviando}
+        />
+      </form>
+    )
+  }
+
+  const mostrandoPassos = Boolean(aberto) && !fim && !erroCarga
+  const topo =
+    mostrandoPassos && idPasso !== 'intro' ? (
+      <Progresso rotulos={passos.slice(1).map((p) => ROTULO[p])} atual={indice} />
+    ) : undefined
+
+  return <TelaPublica topo={topo}>{conteudo}</TelaPublica>
 }
