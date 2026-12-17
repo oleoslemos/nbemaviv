@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase'
-import type { Resposta } from '@/types'
+import type { Perfil, Resposta } from '@/types'
 
 export type SituacaoEvento = 'aberto' | 'inativo' | 'nao_iniciado' | 'encerrado' | 'lotado'
 
@@ -17,9 +17,11 @@ export type Evento = {
   limite_cadastros: number | null
   total_cadastros: number
   situacao: SituacaoEvento
+  criado_por: string | null
+  criado_por_nome: string | null
 }
 
-export type Pesquisa = { id: string; nome: string }
+export type Pesquisa = { id: string; nome: string; descricao: string | null }
 
 /** Dados do formulário. As datas já vêm em ISO. */
 export type DadosEvento = {
@@ -33,11 +35,18 @@ export type DadosEvento = {
 }
 
 export const SITUACAO: Record<SituacaoEvento, { rotulo: string; classe: string }> = {
-  aberto: { rotulo: 'Aberto', classe: 'bg-emerald-100 text-emerald-800' },
-  lotado: { rotulo: 'Lotado', classe: 'bg-amber-100 text-amber-800' },
-  nao_iniciado: { rotulo: 'Ainda não começou', classe: 'bg-sky-100 text-sky-800' },
-  encerrado: { rotulo: 'Encerrado', classe: 'bg-slate-200 text-slate-700' },
-  inativo: { rotulo: 'Pausado', classe: 'bg-slate-200 text-slate-700' },
+  aberto: { rotulo: 'Aberto', classe: 'bg-verde-100 text-verde-800' },
+  lotado: { rotulo: 'Lotado', classe: 'bg-amber-100 text-amber-900' },
+  nao_iniciado: { rotulo: 'Em breve', classe: 'bg-marca-100 text-marca-800' },
+  encerrado: { rotulo: 'Encerrado', classe: 'bg-tinta-100 text-tinta-700' },
+  inativo: { rotulo: 'Pausado', classe: 'bg-tinta-100 text-tinta-700' },
+}
+
+/** Administrador edita qualquer evento; distribuidor, só os que ele criou. */
+export function podeEditarEvento(perfil: Perfil | null | undefined, evento: Evento): boolean {
+  if (!perfil) return false
+  if (perfil.papel === 'administrador') return true
+  return perfil.papel === 'distribuidor' && evento.criado_por === perfil.id
 }
 
 /** Endereço que o QR code abre. Usa VITE_APP_URL quando definida; senão, o endereço atual. */
@@ -61,7 +70,7 @@ export function gerarSlug(nome: string): string {
 }
 
 function traduzirErro(erro: { code?: string }): string {
-  if (erro.code === '42501') return 'Só administradores podem alterar eventos.'
+  if (erro.code === '42501') return 'Você não tem permissão para alterar este evento.'
   if (erro.code === '23514') return 'Confira as datas e o limite de cadastros.'
   return 'Não foi possível concluir. Tente novamente.'
 }
@@ -85,7 +94,7 @@ export async function listarEventos(): Promise<Resposta<Evento[]>> {
 export async function listarPesquisasAtivas(): Promise<Resposta<Pesquisa[]>> {
   const { data, error } = await supabase
     .from('bemaviv_pesquisas')
-    .select('id, nome')
+    .select('id, nome, descricao')
     .eq('ativa', true)
     .order('nome')
   if (error) return { dados: null, erro: 'Não foi possível carregar as pesquisas.' }

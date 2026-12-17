@@ -1,7 +1,9 @@
+import { Simbolo } from '@/components/Marca'
+
 export default function Carregando() {
   return (
-    <main className="flex min-h-screen items-center justify-center text-slate-500">
-      Carregando…
+    <main role="status" aria-label="Carregando" className="grid min-h-dvh place-items-center bg-fundo">
+      <Simbolo className="size-14 animate-pulse" />
     </main>
   )
 }

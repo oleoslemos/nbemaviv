@@ -37,3 +37,39 @@ export const deInputLocal = (valor: string): string => new Date(valor).toISOStri
 
 export const formatarDataHora = (iso: string): string =>
   new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+
+/** "LEONARDO SILVA LEMOS" -> "Leonardo" */
+export function primeiroNome(nome: string): string {
+  const primeiro = nome.trim().split(/\s+/)[0] ?? ''
+  return primeiro.charAt(0).toLocaleUpperCase('pt-BR') + primeiro.slice(1).toLocaleLowerCase('pt-BR')
+}
+
+/** "LEONARDO SILVA LEMOS" -> "LL" */
+export function iniciais(nome: string): string {
+  const partes = nome.trim().split(/\s+/).filter(Boolean)
+  if (partes.length === 0) return '?'
+  const primeira = partes[0].charAt(0)
+  const ultima = partes.length > 1 ? partes[partes.length - 1].charAt(0) : ''
+  return (primeira + ultima).toLocaleUpperCase('pt-BR')
+}
+
+export function saudacao(agora: Date = new Date()): string {
+  const h = agora.getHours()
+  if (h < 12) return 'Bom dia'
+  if (h < 18) return 'Boa tarde'
+  return 'Boa noite'
+}
+
+/** Remove acentos e põe em minúsculas, para busca. */
+export const semAcento = (texto: string): string =>
+  texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
+/** "16/12 · 14:00 às 18:00" no mesmo dia; "16/12 14:00 → 20/12 18:00" em dias diferentes. */
+export function formatarPeriodo(deIso: string, ateIso: string): string {
+  const de = new Date(deIso)
+  const ate = new Date(ateIso)
+  const dia = (d: Date) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+  const hora = (d: Date) => d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+  if (de.toDateString() === ate.toDateString()) return `${dia(de)} · ${hora(de)} às ${hora(ate)}`
+  return `${dia(de)} ${hora(de)} → ${dia(ate)} ${hora(ate)}`
+}

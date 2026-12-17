@@ -1,15 +1,20 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import FormularioUsuario from '@/components/FormularioUsuario'
+import { Aviso, CabecalhoPagina, Esqueleto } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
+import { useFeedback } from '@/hooks/useFeedback'
 import { mascararWhatsapp } from '@/lib/formatos'
 import { supabase } from '@/lib/supabase'
 import { editarUsuario, type DadosUsuario } from '@/lib/usuarios'
 import { COLUNAS_PERFIL, type Perfil } from '@/types'
 
+const VOLTAR = { para: '/usuarios', rotulo: 'Usuários' }
+
 export default function EditarUsuario() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { avisar } = useFeedback()
   const { perfil: eu, recarregarPerfil } = useAuth()
   // undefined = carregando; null = não encontrado
   const [alvo, setAlvo] = useState<Perfil | null | undefined>(undefined)
@@ -24,15 +29,20 @@ export default function EditarUsuario() {
       .then(({ data }) => setAlvo((data as Perfil | null) ?? null))
   }, [id])
 
-  if (alvo === undefined) return <p className="text-slate-500">Carregando…</p>
+  if (alvo === undefined) {
+    return (
+      <>
+        <CabecalhoPagina titulo="Editar usuário" voltar={VOLTAR} />
+        <Esqueleto className="h-80 max-w-2xl rounded-2xl" />
+      </>
+    )
+  }
   if (alvo === null) {
     return (
-      <p>
-        Usuário não encontrado.{' '}
-        <Link to="/usuarios" className="text-teal-800 underline">
-          Voltar para a lista
-        </Link>
-      </p>
+      <>
+        <CabecalhoPagina titulo="Usuário não encontrado" voltar={VOLTAR} />
+        <Aviso tom="atencao">Este usuário não existe ou foi removido.</Aviso>
+      </>
     )
   }
 
@@ -49,18 +59,18 @@ export default function EditarUsuario() {
     const resposta = await editarUsuario(alvo.id, dados)
     if (resposta.dados === null) return resposta.erro
     if (editandoAMim) await recarregarPerfil()
+    avisar('Alterações salvas.')
     navigate('/usuarios')
     return null
   }
 
   return (
-    <section className="flex max-w-lg flex-col gap-4">
-      <div>
-        <h1 className="text-xl font-semibold">Editar usuário</h1>
-        <p className="text-sm text-slate-600">
-          Se o usuário ou o e-mail mudarem, a pessoa passa a entrar com os novos dados. A senha continua a mesma.
-        </p>
-      </div>
+    <>
+      <CabecalhoPagina
+        titulo="Editar usuário"
+        voltar={VOLTAR}
+        descricao="Se o usuário ou o e-mail mudarem, a pessoa passa a entrar com os novos dados. A senha continua a mesma."
+      />
       <FormularioUsuario
         inicial={inicial}
         rotuloBotao="Salvar alterações"
@@ -68,6 +78,6 @@ export default function EditarUsuario() {
         papelTravado={editandoAMim}
         onEnviar={salvar}
       />
-    </section>
+    </>
   )
 }

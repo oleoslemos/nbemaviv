@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Loader2, ShieldCheck } from 'lucide-react'
+import TelaAcesso from '@/components/TelaAcesso'
+import { Aviso } from '@/components/ui'
 import { supabase } from '@/lib/supabase'
 
 type Etapa = 'verificando' | 'pronto' | 'invalido'
-
-const campo = 'w-full rounded border border-slate-300 bg-white px-3 py-2 outline-none focus:border-teal-600'
 
 // Abre o link que o administrador enviou pelo WhatsApp e deixa a pessoa criar a própria senha.
 export default function DefinirSenha() {
@@ -52,55 +53,61 @@ export default function DefinirSenha() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-5 p-6">
-      <h1 className="text-2xl font-semibold text-teal-800">Bem Aviv</h1>
-
-      {etapa === 'verificando' && <p className="text-slate-600">Verificando seu link…</p>}
+    <TelaAcesso
+      titulo={etapa === 'invalido' ? 'Link expirado' : 'Crie sua senha'}
+      descricao={etapa === 'pronto' ? 'Use pelo menos 8 caracteres. Você vai usá-la para entrar no sistema.' : undefined}
+    >
+      {etapa === 'verificando' && (
+        <p className="flex items-center gap-2 text-tinta-600">
+          <Loader2 className="size-5 animate-spin" aria-hidden /> Verificando seu link…
+        </p>
+      )}
 
       {etapa === 'invalido' && (
-        <div className="flex flex-col gap-3">
-          <p className="rounded bg-red-50 p-3 text-sm text-red-700">
+        <div className="flex flex-col gap-4">
+          <Aviso tom="erro">
             Este link não é mais válido: ele já foi usado ou venceu. Peça um novo link ao administrador.
-          </p>
-          <Link to="/entrar" className="text-sm text-teal-800 underline">
+          </Aviso>
+          <Link to="/entrar" className="btn-secundario">
             Ir para o login
           </Link>
         </div>
       )}
 
       {etapa === 'pronto' && (
-        <form onSubmit={salvar} className="flex flex-col gap-3">
-          <p className="text-slate-700">Crie a sua senha de acesso.</p>
-          <input
-            className={campo}
-            type="password"
-            placeholder="Nova senha (mín. 8 caracteres)"
-            value={senha}
-            onChange={(e) => setSenha(e.target.value)}
-            required
-            minLength={8}
-            autoComplete="new-password"
-          />
-          <input
-            className={campo}
-            type="password"
-            placeholder="Repita a senha"
-            value={confirmacao}
-            onChange={(e) => setConfirmacao(e.target.value)}
-            required
-            minLength={8}
-            autoComplete="new-password"
-          />
-          {erro && <p className="rounded bg-red-50 p-2 text-sm text-red-700">{erro}</p>}
-          <button
-            type="submit"
-            disabled={salvando}
-            className="rounded bg-teal-700 py-2 font-medium text-white hover:bg-teal-800 disabled:opacity-60"
-          >
+        <form onSubmit={salvar} className="flex flex-col gap-4">
+          <label className="block">
+            <span className="rotulo">Nova senha</span>
+            <input
+              className="campo"
+              type="password"
+              placeholder="Mínimo de 8 caracteres"
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              required
+              minLength={8}
+              autoComplete="new-password"
+            />
+          </label>
+          <label className="block">
+            <span className="rotulo">Repita a senha</span>
+            <input
+              className="campo"
+              type="password"
+              value={confirmacao}
+              onChange={(e) => setConfirmacao(e.target.value)}
+              required
+              minLength={8}
+              autoComplete="new-password"
+            />
+          </label>
+          {erro && <Aviso tom="erro">{erro}</Aviso>}
+          <button type="submit" disabled={salvando} className="btn-primario min-h-12 text-base">
+            {salvando ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <ShieldCheck className="size-5" aria-hidden />}
             {salvando ? 'Salvando…' : 'Salvar senha e entrar'}
           </button>
         </form>
       )}
-    </main>
+    </TelaAcesso>
   )
 }

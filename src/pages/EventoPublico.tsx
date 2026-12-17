@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { CalendarClock, CalendarX, MapPin, SearchX } from 'lucide-react'
+import Marca from '@/components/Marca'
+import { Aviso, Esqueleto } from '@/components/ui'
 import { supabase } from '@/lib/supabase'
 
 type EventoPublicoDados = {
@@ -13,7 +16,7 @@ type EventoPublicoDados = {
 
 const MENSAGENS: Record<string, string> = {
   inativo: 'Este evento não está mais recebendo cadastros.',
-  nao_iniciado: 'O cadastro deste evento ainda não começou.',
+  nao_iniciado: 'O cadastro deste evento ainda não começou. Volte mais tarde.',
   encerrado: 'O prazo de cadastro deste evento terminou.',
   lotado: 'As vagas de cadastro deste evento acabaram.',
 }
@@ -26,36 +29,64 @@ export default function EventoPublico() {
 
   useEffect(() => {
     if (!slug) return
-    supabase
-      .rpc('bemaviv_obter_evento_publico', { p_slug: slug })
-      .then(({ data, error }) => {
-        if (error) setErro(error.message)
-        else setDados(data as EventoPublicoDados)
-      })
+    supabase.rpc('bemaviv_obter_evento_publico', { p_slug: slug }).then(({ data, error }) => {
+      if (error) setErro('Não foi possível carregar o evento. Tente novamente em instantes.')
+      else setDados(data as EventoPublicoDados)
+    })
   }, [slug])
 
-  if (erro) return <main className="p-6 text-red-700">Erro: {erro}</main>
-  if (!dados) return <main className="p-6 text-slate-600">Carregando…</main>
-  if (!dados.encontrado) return <main className="p-6">Evento não encontrado.</main>
-  if (!dados.aberto) {
-    return (
-      <main className="mx-auto max-w-md p-6">
-        <h1 className="text-xl font-semibold">{dados.nome}</h1>
-        <p className="mt-2 text-slate-600">
-          {MENSAGENS[dados.situacao ?? ''] ?? 'Cadastro indisponível.'}
-        </p>
-      </main>
-    )
-  }
+  const Icone = !dados?.encontrado ? SearchX : dados.situacao === 'nao_iniciado' ? CalendarClock : CalendarX
 
   return (
-    <main className="mx-auto max-w-md p-6">
-      <h1 className="text-xl font-semibold">{dados.nome}</h1>
-      {dados.local && <p className="text-slate-600">{dados.local}</p>}
-      {dados.descricao && <p className="mt-2">{dados.descricao}</p>}
-      <p className="mt-4 rounded bg-emerald-50 p-3 text-emerald-800">
-        Evento aberto. O formulário de cadastro entra na próxima etapa.
-      </p>
-    </main>
+    <div className="min-h-dvh">
+      <header className="bg-gradient-to-br from-marca-600 to-marca-900 px-5 pb-16 pt-8 text-white">
+        <div className="mx-auto max-w-md">
+          <Marca claro />
+        </div>
+      </header>
+
+      <main className="mx-auto -mt-8 max-w-md px-4 pb-12">
+        <div className="cartao animate-surgir p-6">
+          {erro && <Aviso tom="erro">{erro}</Aviso>}
+
+          {!erro && !dados && (
+            <div className="flex flex-col gap-3" role="status" aria-label="Carregando">
+              <Esqueleto className="h-7 w-2/3" />
+              <Esqueleto className="h-4 w-1/2" />
+              <Esqueleto className="h-20" />
+            </div>
+          )}
+
+          {dados && !dados.encontrado && (
+            <div className="flex flex-col items-center gap-3 py-4 text-center">
+              <Icone className="size-10 text-tinta-400" aria-hidden />
+              <h1 className="text-xl font-bold">Evento não encontrado</h1>
+              <p className="text-sm text-tinta-600">Confira o QR code ou o link que você recebeu.</p>
+            </div>
+          )}
+
+          {dados?.encontrado && !dados.aberto && (
+            <div className="flex flex-col items-center gap-3 py-4 text-center">
+              <Icone className="size-10 text-tinta-400" aria-hidden />
+              <h1 className="text-xl font-bold">{dados.nome}</h1>
+              <p className="text-sm text-tinta-600">{MENSAGENS[dados.situacao ?? ''] ?? 'Cadastro indisponível.'}</p>
+            </div>
+          )}
+
+          {dados?.encontrado && dados.aberto && (
+            <div className="flex flex-col gap-3">
+              <h1 className="text-2xl font-extrabold tracking-tight">{dados.nome}</h1>
+              {dados.local && (
+                <p className="flex items-center gap-2 text-sm text-tinta-600">
+                  <MapPin className="size-4" aria-hidden /> {dados.local}
+                </p>
+              )}
+              {dados.descricao && <p className="text-tinta-700">{dados.descricao}</p>}
+              <Aviso tom="sucesso">Evento aberto. O formulário de cadastro entra na próxima etapa.</Aviso>
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
   )
 }

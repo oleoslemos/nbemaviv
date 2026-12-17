@@ -1,13 +1,15 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
+import { Eye, EyeOff, Loader2, Lock, LogIn, User } from 'lucide-react'
+import TelaAcesso from '@/components/TelaAcesso'
+import { Aviso } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
-
-const campo = 'w-full rounded border border-slate-300 bg-white px-3 py-2 outline-none focus:border-teal-600'
 
 export default function Entrar() {
   const { session, entrar } = useAuth()
   const [identificador, setIdentificador] = useState('')
   const [senha, setSenha] = useState('')
+  const [verSenha, setVerSenha] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
 
@@ -23,43 +25,60 @@ export default function Entrar() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-5 p-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-teal-800">Bem Aviv</h1>
-        <p className="text-sm text-slate-600">Acesso restrito. Os cadastros são feitos pelo administrador.</p>
-      </div>
+    <TelaAcesso titulo="Bem-vindo de volta" descricao="Entre com seu e-mail ou usuário.">
+      <form onSubmit={enviar} className="flex flex-col gap-4">
+        <label className="block">
+          <span className="rotulo">E-mail ou usuário</span>
+          <span className="relative block">
+            <User className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-tinta-500" aria-hidden />
+            <input
+              className="campo pl-11"
+              value={identificador}
+              onChange={(e) => setIdentificador(e.target.value)}
+              required
+              autoCapitalize="none"
+              autoCorrect="off"
+              autoComplete="username"
+              enterKeyHint="next"
+            />
+          </span>
+        </label>
 
-      <form onSubmit={enviar} className="flex flex-col gap-3">
-        <input
-          className={campo}
-          placeholder="E-mail ou usuário"
-          value={identificador}
-          onChange={(e) => setIdentificador(e.target.value)}
-          required
-          autoCapitalize="none"
-          autoCorrect="off"
-          autoComplete="username"
-        />
-        <input
-          className={campo}
-          type="password"
-          placeholder="Senha"
-          value={senha}
-          onChange={(e) => setSenha(e.target.value)}
-          required
-          autoComplete="current-password"
-        />
+        <label className="block">
+          <span className="rotulo">Senha</span>
+          <span className="relative block">
+            <Lock className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-tinta-500" aria-hidden />
+            <input
+              className="campo px-11"
+              type={verSenha ? 'text' : 'password'}
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              required
+              autoComplete="current-password"
+              enterKeyHint="go"
+            />
+            <button
+              type="button"
+              onClick={() => setVerSenha((v) => !v)}
+              aria-label={verSenha ? 'Ocultar senha' : 'Mostrar senha'}
+              className="absolute right-1.5 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-lg text-tinta-500 hover:bg-tinta-100 hover:text-tinta"
+            >
+              {verSenha ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+            </button>
+          </span>
+        </label>
 
-        {erro && <p className="rounded bg-red-50 p-2 text-sm text-red-700">{erro}</p>}
+        {erro && <Aviso tom="erro">{erro}</Aviso>}
 
-        <button
-          type="submit"
-          disabled={enviando}
-          className="rounded bg-teal-700 py-2 font-medium text-white hover:bg-teal-800 disabled:opacity-60"
-        >
-          {enviando ? 'Aguarde…' : 'Entrar'}
+        <button type="submit" disabled={enviando} className="btn-primario mt-1 min-h-12 text-base">
+          {enviando ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <LogIn className="size-5" aria-hidden />}
+          {enviando ? 'Entrando…' : 'Entrar'}
         </button>
+
+        <p className="text-center text-sm text-tinta-600">
+          Acesso restrito. Os cadastros são feitos pelo administrador.
+        </p>
       </form>
-    </main>
+    </TelaAcesso>
   )
 }

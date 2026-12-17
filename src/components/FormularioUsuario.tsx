@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { Check, Loader2, Save } from 'lucide-react'
+import { Aviso, Campo, Secao } from '@/components/ui'
 import { mascararWhatsapp, somenteDigitos } from '@/lib/formatos'
 import type { DadosUsuario } from '@/lib/usuarios'
-import { ROTULO_PAPEL, type Papel } from '@/types'
+import { DESCRICAO_PAPEL, ROTULO_PAPEL, type Papel } from '@/types'
 
 const PAPEIS = Object.keys(ROTULO_PAPEL) as Papel[]
-const campo = 'w-full rounded border border-slate-300 bg-white px-3 py-2 outline-none focus:border-teal-600'
 
 type Props = {
   inicial: DadosUsuario
@@ -51,81 +52,104 @@ export default function FormularioUsuario({ inicial, rotuloBotao, rotuloEnviando
   }
 
   return (
-    <form onSubmit={enviar} className="flex flex-col gap-3">
-      <input
-        className={campo}
-        placeholder="NOME COMPLETO"
-        value={nome}
-        onChange={(e) => setNome(e.target.value.toLocaleUpperCase('pt-BR'))}
-        required
-        minLength={2}
-        maxLength={80}
-        autoComplete="off"
-      />
-      <input
-        className={campo}
-        placeholder="nome de usuário (ex.: maria.silva)"
-        value={usuario}
-        onChange={(e) => setUsuario(e.target.value.toLowerCase().replace(/\s/g, ''))}
-        required
-        minLength={3}
-        maxLength={30}
-        pattern="[a-z0-9._\-]{3,30}"
-        title="Letras minúsculas, números, ponto, hífen ou sublinhado (3 a 30 caracteres)"
-        autoCapitalize="none"
-        autoComplete="off"
-      />
-      <input
-        className={campo}
-        type="tel"
-        inputMode="numeric"
-        placeholder="WhatsApp: (48) 9 9999-9999"
-        value={whatsapp}
-        onChange={(e) => aoDigitarWhatsapp(e.target.value)}
-        required
-        maxLength={16}
-        autoComplete="off"
-      />
-      <input
-        className={campo}
-        type="email"
-        placeholder="e-mail"
-        value={email}
-        onChange={(e) => setEmail(e.target.value.toLowerCase().trim())}
-        required
-        autoCapitalize="none"
-        autoComplete="off"
-      />
-      <label className="flex items-center gap-2 text-sm">
-        Papel
-        <select
-          value={papel}
-          disabled={papelTravado}
-          onChange={(e) => setPapel(e.target.value as Papel)}
-          className="rounded border border-slate-300 bg-white px-2 py-1 disabled:opacity-60"
-        >
-          {PAPEIS.map((p) => (
-            <option key={p} value={p}>
-              {ROTULO_PAPEL[p]}
-            </option>
-          ))}
-        </select>
-        {papelTravado && <span className="text-xs text-slate-500">Você não pode alterar o próprio papel.</span>}
-      </label>
+    <form onSubmit={enviar} className="flex max-w-2xl flex-col gap-5">
+      <Secao titulo="Dados da pessoa">
+        <Campo rotulo="Nome completo">
+          <input
+            className="campo uppercase"
+            value={nome}
+            onChange={(e) => setNome(e.target.value.toLocaleUpperCase('pt-BR'))}
+            required
+            minLength={2}
+            maxLength={80}
+            autoComplete="off"
+          />
+        </Campo>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Campo rotulo="Usuário" dica="Letras minúsculas, números, ponto ou hífen.">
+            <input
+              className="campo"
+              placeholder="maria.silva"
+              value={usuario}
+              onChange={(e) => setUsuario(e.target.value.toLowerCase().replace(/\s/g, ''))}
+              required
+              minLength={3}
+              maxLength={30}
+              pattern="[a-z0-9._\-]{3,30}"
+              title="Letras minúsculas, números, ponto, hífen ou sublinhado (3 a 30 caracteres)"
+              autoCapitalize="none"
+              autoComplete="off"
+            />
+          </Campo>
+          <Campo rotulo="WhatsApp">
+            <input
+              className="campo"
+              type="tel"
+              inputMode="numeric"
+              placeholder="(48) 9 9999-9999"
+              value={whatsapp}
+              onChange={(e) => aoDigitarWhatsapp(e.target.value)}
+              required
+              maxLength={16}
+              autoComplete="off"
+            />
+          </Campo>
+        </div>
+        <Campo rotulo="E-mail">
+          <input
+            className="campo"
+            type="email"
+            placeholder="maria@exemplo.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value.toLowerCase().trim())}
+            required
+            autoCapitalize="none"
+            autoComplete="off"
+          />
+        </Campo>
+      </Secao>
 
-      {erro && <p className="rounded bg-red-50 p-2 text-sm text-red-700">{erro}</p>}
+      <Secao titulo="Papel" descricao="Define o que a pessoa pode fazer no sistema.">
+        <div role="radiogroup" aria-label="Papel" className="grid gap-3 sm:grid-cols-3">
+          {PAPEIS.map((p) => {
+            const selecionado = papel === p
+            return (
+              <label
+                key={p}
+                className={`flex flex-col gap-1 rounded-2xl p-4 transition focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-marca-500 ${
+                  selecionado ? 'bg-marca-50 ring-2 ring-marca-500' : 'bg-white ring-1 ring-tinta-200 hover:ring-marca-300'
+                } ${papelTravado ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'}`}
+              >
+                <input
+                  type="radio"
+                  name="papel"
+                  className="sr-only"
+                  checked={selecionado}
+                  disabled={papelTravado}
+                  onChange={() => setPapel(p)}
+                />
+                <span className="flex items-center justify-between gap-2 font-bold text-tinta">
+                  {ROTULO_PAPEL[p]}
+                  {selecionado && <Check className="size-4 text-marca-600" strokeWidth={3} aria-hidden />}
+                </span>
+                <span className="text-sm text-tinta-600">{DESCRICAO_PAPEL[p]}</span>
+              </label>
+            )
+          })}
+        </div>
+        {papelTravado && <p className="text-sm text-tinta-600">Você não pode alterar o próprio papel.</p>}
+      </Secao>
 
-      <div className="flex items-center gap-4">
-        <button
-          type="submit"
-          disabled={enviando}
-          className="rounded bg-teal-700 px-4 py-2 font-medium text-white hover:bg-teal-800 disabled:opacity-60"
-        >
-          {enviando ? rotuloEnviando : rotuloBotao}
-        </button>
-        <Link to="/usuarios" className="text-sm text-slate-600 underline">
+      {erro && <Aviso tom="erro">{erro}</Aviso>}
+
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
+        <Link to="/usuarios" className="btn-fantasma">
           Cancelar
         </Link>
+        <button type="submit" disabled={enviando} className="btn-primario min-h-12 flex-1 text-base sm:flex-none sm:px-8">
+          {enviando ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Save className="size-5" aria-hidden />}
+          {enviando ? rotuloEnviando : rotuloBotao}
+        </button>
       </div>
     </form>
   )

@@ -2,12 +2,78 @@
 @tailwind components;
 @tailwind utilities;
 
-html,
-body,
-#root {
-  min-height: 100%;
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-fundo font-sans text-tinta antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-marca-500;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
-body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+@layer components {
+  /* Botões: área de toque de 44px, ótimos no celular e no mouse */
+  .btn {
+    @apply inline-flex min-h-11 select-none items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60;
+  }
+  .btn-primario {
+    @apply btn bg-marca-600 text-white shadow-sm hover:bg-marca-700;
+  }
+  .btn-destaque {
+    @apply btn bg-verde-500 text-tinta shadow-sm hover:bg-verde-400;
+  }
+  .btn-secundario {
+    @apply btn bg-white text-marca-700 ring-1 ring-inset ring-tinta-200 hover:bg-marca-50;
+  }
+  .btn-claro {
+    @apply btn bg-white text-marca-800 shadow-sm hover:bg-marca-50;
+  }
+  .btn-perigo {
+    @apply btn bg-white text-red-700 ring-1 ring-inset ring-red-200 hover:bg-red-50;
+  }
+  .btn-fantasma {
+    @apply btn text-marca-700 hover:bg-marca-50;
+  }
+  .btn-pequeno {
+    @apply min-h-9 rounded-lg px-3 py-1.5 text-[13px];
+  }
+
+  /* Campos de formulário (16px evita o zoom automático do iPhone) */
+  .campo {
+    @apply w-full rounded-xl border border-tinta-200 bg-white px-3.5 py-2.5 text-base text-tinta transition placeholder:text-tinta-500 focus:border-marca-500 focus:outline-none focus:ring-4 focus:ring-marca-500/15 disabled:bg-tinta-100 disabled:text-tinta-500;
+  }
+  .rotulo {
+    @apply mb-1.5 block text-sm font-semibold text-tinta-700;
+  }
+
+  .cartao {
+    @apply rounded-2xl bg-white shadow-cartao;
+  }
+  .selo {
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold;
+  }
+}
+
+/* Impressão do cartaz do QR code: fundo branco, sem elementos de navegação */
+@media print {
+  body {
+    background: #fff;
+  }
 }

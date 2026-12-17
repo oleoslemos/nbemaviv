@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { UserPlus } from 'lucide-react'
 import ConviteWhatsApp from '@/components/ConviteWhatsApp'
 import FormularioUsuario from '@/components/FormularioUsuario'
+import { CabecalhoPagina } from '@/components/ui'
 import { criarUsuario, type Convite, type DadosUsuario } from '@/lib/usuarios'
 
 const VAZIO: DadosUsuario = { nome: '', usuario: '', email: '', whatsapp: '', papel: 'representante' }
@@ -20,37 +22,37 @@ export default function NovoUsuario() {
 
   if (convite) {
     return (
-      <section className="flex max-w-lg flex-col gap-4">
-        <h1 className="text-xl font-semibold">Usuário criado</h1>
-        <ConviteWhatsApp convite={convite} />
-        <div className="flex gap-4 text-sm">
-          <button
-            type="button"
-            onClick={() => {
-              setConvite(null)
-              setChave((c) => c + 1)
-            }}
-            className="text-teal-800 underline"
-          >
-            Cadastrar outro
-          </button>
-          <Link to="/usuarios" className="text-teal-800 underline">
-            Voltar para a lista
-          </Link>
+      <>
+        <CabecalhoPagina titulo="Usuário criado" voltar={{ para: '/usuarios', rotulo: 'Usuários' }} />
+        <div className="flex max-w-2xl flex-col gap-4">
+          <ConviteWhatsApp convite={convite} />
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setConvite(null)
+                setChave((c) => c + 1)
+              }}
+              className="btn-secundario"
+            >
+              <UserPlus className="size-4" aria-hidden /> Cadastrar outro
+            </button>
+            <Link to="/usuarios" className="btn-fantasma">
+              Voltar para a lista
+            </Link>
+          </div>
         </div>
-      </section>
+      </>
     )
   }
 
   return (
-    <section className="flex max-w-lg flex-col gap-4">
-      <div>
-        <h1 className="text-xl font-semibold">Novo usuário</h1>
-        <p className="text-sm text-slate-600">
-          A pessoa já entra liberada. Depois de salvar, você envia o link para ela criar a própria senha pelo
-          WhatsApp.
-        </p>
-      </div>
+    <>
+      <CabecalhoPagina
+        titulo="Novo usuário"
+        voltar={{ para: '/usuarios', rotulo: 'Usuários' }}
+        descricao="A pessoa já entra liberada. Depois de salvar, você envia o link pelo WhatsApp para ela criar a própria senha."
+      />
       <FormularioUsuario
         key={chave}
         inicial={VAZIO}
@@ -58,6 +60,6 @@ export default function NovoUsuario() {
         rotuloEnviando="Criando…"
         onEnviar={criar}
       />
-    </section>
+    </>
   )
 }

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { Copy, MessageCircle, X } from 'lucide-react'
+import { useFeedback } from '@/hooks/useFeedback'
 import { linkWhatsapp, type Convite } from '@/lib/usuarios'
 
 type Props = {
@@ -7,48 +8,50 @@ type Props = {
 }
 
 export default function ConviteWhatsApp({ convite, onFechar }: Props) {
-  const [copiado, setCopiado] = useState(false)
+  const { avisar } = useFeedback()
 
   async function copiar() {
     try {
       await navigator.clipboard.writeText(convite.link)
-      setCopiado(true)
+      avisar('Link copiado.')
     } catch {
-      setCopiado(false)
+      avisar('Não foi possível copiar o link.', 'erro')
     }
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded border border-emerald-200 bg-emerald-50 p-4">
-      <p className="text-sm text-emerald-900">
-        Link de acesso de <strong>{convite.nome}</strong> pronto. Envie pelo WhatsApp: a mensagem já vem
-        escrita, é só apertar enviar.
+    <div className="relative flex animate-surgir flex-col gap-4 overflow-hidden rounded-2xl bg-verde-50 p-5 ring-1 ring-inset ring-verde-200">
+      <span aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-verde-500" />
+      {onFechar && (
+        <button
+          type="button"
+          onClick={onFechar}
+          aria-label="Fechar"
+          className="absolute right-2 top-2 grid size-10 place-items-center rounded-xl text-verde-800 hover:bg-verde-100"
+        >
+          <X className="size-5" aria-hidden />
+        </button>
+      )}
+      <p className="pr-8 pl-1 text-sm leading-relaxed text-verde-900">
+        Link de acesso de <strong>{convite.nome}</strong> pronto. Envie pelo WhatsApp: a mensagem já vem escrita, é só
+        apertar enviar.
       </p>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 pl-1">
         <a
           href={linkWhatsapp(convite)}
           target="_blank"
           rel="noopener noreferrer"
-          className="rounded bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800"
+          className="btn bg-verde-700 text-white shadow-sm hover:bg-verde-800"
         >
-          Enviar pelo WhatsApp
+          <MessageCircle className="size-5" aria-hidden /> Enviar pelo WhatsApp
         </a>
-        <button
-          type="button"
-          onClick={() => void copiar()}
-          className="rounded border border-slate-300 bg-white px-4 py-2 text-sm hover:bg-slate-100"
-        >
-          {copiado ? 'Link copiado!' : 'Copiar link'}
+        <button type="button" onClick={() => void copiar()} className="btn-secundario">
+          <Copy className="size-4" aria-hidden /> Copiar link
         </button>
-        {onFechar && (
-          <button type="button" onClick={onFechar} className="px-2 py-2 text-sm text-slate-600 underline">
-            Fechar
-          </button>
-        )}
       </div>
-      <p className="text-xs text-slate-600">
-        O link só pode ser usado uma vez e vence depois de algum tempo. Se isso acontecer, use “Novo link”
-        na lista de usuários.
+      <p className="pl-1 text-xs text-verde-900/80">
+        O link só pode ser usado uma vez e vence depois de algum tempo. Se isso acontecer, use “Novo link” na lista de
+        usuários.
       </p>
     </div>
   )

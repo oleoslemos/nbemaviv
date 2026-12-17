@@ -1,82 +1,233 @@
-import { useEffect, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { CalendarDays, ClipboardList, MapPin, Pencil, Plus, QrCode, Search, Users } from 'lucide-react'
 import StatusEvento from '@/components/StatusEvento'
+import { Aviso, CabecalhoPagina, EstadoVazio, ListaEsqueleto } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
-import { listarEventos, type Evento } from '@/lib/eventos'
-import { formatarDataHora } from '@/lib/formatos'
+import { useEventos } from '@/hooks/useEventos'
+import { podeEditarEvento, type Evento, type SituacaoEvento } from '@/lib/eventos'
+import { formatarPeriodo, semAcento } from '@/lib/formatos'
+import { podeCriarEventos } from '@/types'
+
+type Filtro = 'todos' | 'abertos' | 'breve' | 'encerrados'
+
+const FILTROS: { id: Filtro; rotulo: string; situacoes?: SituacaoEvento[] }[] = [
+  { id: 'todos', rotulo: 'Todos' },
+  { id: 'abertos', rotulo: 'Abertos', situacoes: ['aberto'] },
+  { id: 'breve', rotulo: 'Em breve', situacoes: ['nao_iniciado'] },
+  { id: 'encerrados', rotulo: 'Encerrados', situacoes: ['encerrado', 'inativo', 'lotado'] },
+]
+
+const BARRA: Record<SituacaoEvento, string> = {
+  aberto: 'bg-verde-500',
+  lotado: 'bg-amber-400',
+  nao_iniciado: 'bg-marca-300',
+  encerrado: 'bg-tinta-300',
+  inativo: 'bg-tinta-300',
+}
+
+function Progresso({ total, limite }: { total: number; limite: number | null }) {
+  if (!limite) {
+    return (
+      <p className="flex items-center gap-2 text-sm font-semibold text-tinta">
+        <Users className="size-4 text-tinta-500" aria-hidden />
+        {total} {total === 1 ? 'cadastro' : 'cadastros'}
+      </p>
+    )
+  }
+  const pct = Math.min(100, Math.round((total / limite) * 100))
+  return (
+    <div>
+      <div className="flex items-center justify-between text-sm font-semibold">
+        <span>
+          {total} de {limite} cadastros
+        </span>
+        <span className="text-tinta-600">{pct}%</span>
+      </div>
+      <div
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={pct}
+        className="mt-1.5 h-2 overflow-hidden rounded-full bg-tinta-100"
+      >
+        <div
+          className={`h-full rounded-full transition-all ${pct >= 100 ? 'bg-amber-500' : 'bg-verde-500'}`}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+    </div>
+  )
+}
+
+function CartaoEvento({ evento: e, podeEditar }: { evento: Evento; podeEditar: boolean }) {
+  return (
+    <li className="cartao group relative flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-elevado">
+      <span aria-hidden className={`pointer-events-none absolute inset-y-0 left-0 z-20 w-1.5 ${BARRA[e.situacao]}`} />
+      <div className="flex flex-1 flex-col gap-3 p-5 pl-6">
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="text-lg font-bold leading-snug text-tinta">
+            {/* Link esticado: o cartão inteiro abre o evento */}
+            <Link to={`/eventos/${e.id}`} className="after:absolute after:inset-0 after:content-['']">
+              {e.nome}
+            </Link>
+          </h2>
+          <StatusEvento situacao={e.situacao} />
+        </div>
+
+        <ul className="flex flex-col gap-1.5 text-sm text-tinta-600">
+          {e.local && (
+            <li className="flex items-center gap-2">
+              <MapPin className="size-4 shrink-0 text-tinta-500" aria-hidden />
+              <span className="truncate">{e.local}</span>
+            </li>
+          )}
+          <li className="flex items-center gap-2">
+            <CalendarDays className="size-4 shrink-0 text-tinta-500" aria-hidden />
+            {formatarPeriodo(e.valido_de, e.valido_ate)}
+          </li>
+          <li className="flex items-center gap-2">
+            <ClipboardList className="size-4 shrink-0 text-tinta-500" aria-hidden />
+            <span className="truncate">{e.pesquisa_nome}</span>
+          </li>
+        </ul>
+
+        <div className="mt-auto pt-1">
+          <Progresso total={e.total_cadastros} limite={e.limite_cadastros} />
+        </div>
+      </div>
+
+      <div className="relative z-10 flex items-center justify-end gap-2 border-t border-tinta-100 px-5 py-3 pl-6">
+        <div className="flex shrink-0 gap-2">
+          {podeEditar && (
+            <Link to={`/eventos/${e.id}/editar`} className="btn-fantasma btn-pequeno" aria-label={`Editar ${e.nome}`}>
+              <Pencil className="size-4" aria-hidden /> Editar
+            </Link>
+          )}
+          <Link to={`/eventos/${e.id}`} className="btn-secundario btn-pequeno">
+            <QrCode className="size-4" aria-hidden /> QR code
+          </Link>
+        </div>
+      </div>
+    </li>
+  )
+}
 
 export default function Eventos() {
   const { perfil } = useAuth()
-  const ehAdmin = perfil?.papel === 'administrador'
-  const [eventos, setEventos] = useState<Evento[] | null>(null)
-  const [erro, setErro] = useState<string | null>(null)
+  const { eventos, erro } = useEventos()
+  const podeCriar = podeCriarEventos(perfil)
+  const [busca, setBusca] = useState('')
+  const [filtro, setFiltro] = useState<Filtro>('todos')
 
-  useEffect(() => {
-    void listarEventos().then((resposta) => {
-      if (resposta.dados === null) setErro(resposta.erro)
-      else setEventos(resposta.dados)
-    })
-  }, [])
+  const contagem = useMemo(() => {
+    const por = (f: Filtro) => {
+      const situacoes = FILTROS.find((x) => x.id === f)?.situacoes
+      return eventos?.filter((e) => !situacoes || situacoes.includes(e.situacao)).length ?? 0
+    }
+    return Object.fromEntries(FILTROS.map((f) => [f.id, por(f.id)])) as Record<Filtro, number>
+  }, [eventos])
 
-  if (!eventos && !erro) return <p className="text-slate-500">Carregando…</p>
+  const visiveis = useMemo(() => {
+    const situacoes = FILTROS.find((f) => f.id === filtro)?.situacoes
+    const termo = semAcento(busca.trim())
+    return (eventos ?? []).filter(
+      (e) =>
+        (!situacoes || situacoes.includes(e.situacao)) &&
+        (!termo || semAcento(`${e.nome} ${e.local ?? ''} ${e.pesquisa_nome}`).includes(termo)),
+    )
+  }, [eventos, filtro, busca])
+
+  const botaoNovo = podeCriar && (
+    <Link to="/eventos/novo" className="btn-primario hidden lg:inline-flex">
+      <Plus className="size-5" aria-hidden /> Novo evento
+    </Link>
+  )
 
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Eventos</h1>
-          <p className="text-sm text-slate-600">Cada evento tem um QR code para as pessoas se cadastrarem.</p>
-        </div>
-        {ehAdmin && (
-          <Link
-            to="/eventos/novo"
-            className="rounded bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
-          >
-            Novo evento
-          </Link>
-        )}
-      </div>
+    <>
+      <CabecalhoPagina
+        titulo="Eventos"
+        descricao="Cada evento tem um QR code para as pessoas se cadastrarem."
+        acoes={botaoNovo}
+      />
 
-      {erro && <p className="rounded bg-red-50 p-2 text-sm text-red-700">{erro}</p>}
-      {eventos?.length === 0 && (
-        <p className="rounded border border-dashed border-slate-300 p-6 text-center text-slate-600">
-          Nenhum evento ainda.{ehAdmin && ' Clique em “Novo evento” para criar o primeiro.'}
-        </p>
+      {erro && <Aviso tom="erro">{erro}</Aviso>}
+
+      {eventos && eventos.length > 0 && (
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="relative md:w-80">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-tinta-500" aria-hidden />
+            <input
+              type="search"
+              className="campo pl-11"
+              placeholder="Buscar evento"
+              aria-label="Buscar evento"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+            />
+          </div>
+          <div role="group" aria-label="Filtrar por situação" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
+            {FILTROS.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                aria-pressed={filtro === f.id}
+                onClick={() => setFiltro(f.id)}
+                className={`flex min-h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition ${
+                  filtro === f.id ? 'bg-marca-600 text-white shadow-sm' : 'bg-white text-tinta-700 ring-1 ring-inset ring-tinta-200 hover:bg-marca-50'
+                }`}
+              >
+                {f.rotulo}
+                <span className={`text-xs ${filtro === f.id ? 'text-marca-100' : 'text-tinta-500'}`}>{contagem[f.id]}</span>
+              </button>
+            ))}
+          </div>
+        </div>
       )}
 
-      <ul className="flex flex-col gap-3">
-        {eventos?.map((e) => (
-          <li key={e.id} className="rounded border border-slate-200 bg-white p-3">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <Link to={`/eventos/${e.id}`} className="font-medium text-teal-800 underline">
-                  {e.nome}
-                </Link>
-                {e.local && <p className="text-sm text-slate-600">{e.local}</p>}
-              </div>
-              <StatusEvento situacao={e.situacao} />
-            </div>
-            <p className="mt-2 text-sm text-slate-600">
-              {formatarDataHora(e.valido_de)} até {formatarDataHora(e.valido_ate)}
-            </p>
-            <p className="text-sm text-slate-600">
-              {e.pesquisa_nome} · {e.total_cadastros}
-              {e.limite_cadastros ? ` de ${e.limite_cadastros}` : ''}{' '}
-              {e.total_cadastros === 1 && !e.limite_cadastros ? 'cadastro' : 'cadastros'}
-            </p>
-            <div className="mt-3 flex gap-4 text-sm">
-              <Link to={`/eventos/${e.id}`} className="text-teal-800 underline">
-                QR code
+      {eventos === null && !erro && <ListaEsqueleto linhas={3} altura="h-52" />}
+
+      {eventos?.length === 0 && (
+        <EstadoVazio
+          icone={QrCode}
+          titulo="Nenhum evento ainda"
+          acao={
+            podeCriar ? (
+              <Link to="/eventos/novo" className="btn-primario mt-2">
+                <Plus className="size-5" aria-hidden /> Criar o primeiro evento
               </Link>
-              {ehAdmin && (
-                <Link to={`/eventos/${e.id}/editar`} className="text-teal-800 underline">
-                  Editar
-                </Link>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
+            ) : undefined
+          }
+        >
+          {podeCriar
+            ? 'Crie um evento para gerar o QR code de cadastro.'
+            : 'Quando um evento for criado, ele aparece aqui.'}
+        </EstadoVazio>
+      )}
+
+      {eventos && eventos.length > 0 && visiveis.length === 0 && (
+        <EstadoVazio icone={Search} titulo="Nada encontrado">
+          Tente outro nome ou mude o filtro.
+        </EstadoVazio>
+      )}
+
+      {visiveis.length > 0 && (
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {visiveis.map((e) => (
+            <CartaoEvento key={e.id} evento={e} podeEditar={podeEditarEvento(perfil, e)} />
+          ))}
+        </ul>
+      )}
+
+      {podeCriar && (
+        <Link
+          to="/eventos/novo"
+          className="btn-destaque fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 z-20 min-h-14 rounded-2xl px-5 text-base shadow-elevado lg:hidden print:hidden"
+        >
+          <Plus className="size-6" aria-hidden /> Novo evento
+        </Link>
+      )}
+    </>
   )
 }

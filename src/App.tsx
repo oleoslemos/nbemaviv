@@ -1,21 +1,26 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from '@/contexts/AuthProvider'
+import Carregando from '@/components/Carregando'
 import Layout from '@/components/Layout'
 import RotaProtegida from '@/components/RotaProtegida'
-import DefinirSenha from '@/pages/DefinirSenha'
-import EditarUsuario from '@/pages/EditarUsuario'
 import Entrar from '@/pages/Entrar'
-import EventoDetalhe from '@/pages/EventoDetalhe'
-import EventoEditor from '@/pages/EventoEditor'
-import EventoPublico from '@/pages/EventoPublico'
-import Eventos from '@/pages/Eventos'
-import NovoUsuario from '@/pages/NovoUsuario'
-import Painel from '@/pages/Painel'
-import Usuarios from '@/pages/Usuarios'
+
+// Cada tela vira um pedaço separado: o celular baixa só o que vai usar.
+const DefinirSenha = lazy(() => import('@/pages/DefinirSenha'))
+const EditarUsuario = lazy(() => import('@/pages/EditarUsuario'))
+const EventoDetalhe = lazy(() => import('@/pages/EventoDetalhe'))
+const EventoEditor = lazy(() => import('@/pages/EventoEditor'))
+const EventoPublico = lazy(() => import('@/pages/EventoPublico'))
+const Eventos = lazy(() => import('@/pages/Eventos'))
+const NovoUsuario = lazy(() => import('@/pages/NovoUsuario'))
+const Painel = lazy(() => import('@/pages/Painel'))
+const Usuarios = lazy(() => import('@/pages/Usuarios'))
 
 export default function App() {
   return (
     <AuthProvider>
+      <Suspense fallback={<Carregando />}>
       <Routes>
         {/* Público: formulário do evento (aberto via QR code) e login */}
         <Route path="/e/:slug" element={<EventoPublico />} />
@@ -36,7 +41,7 @@ export default function App() {
           <Route
             path="/eventos/novo"
             element={
-              <RotaProtegida papeis={['administrador']}>
+              <RotaProtegida papeis={['administrador', 'distribuidor']}>
                 <EventoEditor />
               </RotaProtegida>
             }
@@ -45,7 +50,7 @@ export default function App() {
           <Route
             path="/eventos/:id/editar"
             element={
-              <RotaProtegida papeis={['administrador']}>
+              <RotaProtegida papeis={['administrador', 'distribuidor']}>
                 <EventoEditor />
               </RotaProtegida>
             }
@@ -78,6 +83,7 @@ export default function App() {
 
         <Route path="*" element={<Navigate to="/painel" replace />} />
       </Routes>
+      </Suspense>
     </AuthProvider>
   )
 }

@@ -1,119 +1,145 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { CalendarDays, ClipboardList, MapPin, Pause, Pencil, Play, UserRound, Users, type LucideIcon } from 'lucide-react'
 import QrEvento from '@/components/QrEvento'
 import StatusEvento from '@/components/StatusEvento'
+import { Aviso, CabecalhoPagina, Esqueleto } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
-import { definirEventoAtivo, listarEventos, urlPublica, type Evento } from '@/lib/eventos'
+import { useEventos } from '@/hooks/useEventos'
+import { useFeedback } from '@/hooks/useFeedback'
+import { definirEventoAtivo, podeEditarEvento, urlPublica, type Evento } from '@/lib/eventos'
 import { formatarDataHora } from '@/lib/formatos'
+
+function Linha({ icone: Icone, rotulo, children }: { icone: LucideIcon; rotulo: string; children: ReactNode }) {
+  return (
+    <div className="flex items-start gap-3">
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-marca-50 text-marca-700">
+        <Icone className="size-[18px]" aria-hidden />
+      </span>
+      <div className="min-w-0">
+        <dt className="text-xs font-semibold uppercase tracking-wide text-tinta-500">{rotulo}</dt>
+        <dd className="text-[15px] font-medium text-tinta">{children}</dd>
+      </div>
+    </div>
+  )
+}
 
 export default function EventoDetalhe() {
   const { id } = useParams()
   const { perfil } = useAuth()
-  const ehAdmin = perfil?.papel === 'administrador'
-  // undefined = carregando; null = não encontrado
-  const [evento, setEvento] = useState<Evento | null | undefined>(undefined)
-  const [erro, setErro] = useState<string | null>(null)
+  const { avisar, confirmar } = useFeedback()
+  const { eventos, erro, recarregar } = useEventos()
   const [ocupado, setOcupado] = useState(false)
+  const [erroAcao, setErroAcao] = useState<string | null>(null)
 
-  const carregar = useCallback(async () => {
-    const resposta = await listarEventos()
-    if (resposta.dados === null) setErro(resposta.erro)
-    else setEvento(resposta.dados.find((e) => e.id === id) ?? null)
-  }, [id])
-
-  useEffect(() => {
-    void carregar()
-  }, [carregar])
-
-  if (erro) return <p className="rounded bg-red-50 p-2 text-sm text-red-700">{erro}</p>
-  if (evento === undefined) return <p className="text-slate-500">Carregando…</p>
-  if (evento === null) {
+  if (erro) return <Aviso tom="erro">{erro}</Aviso>
+  if (eventos === null) {
     return (
-      <p>
-        Evento não encontrado.{' '}
-        <Link to="/eventos" className="text-teal-800 underline">
-          Voltar para a lista
-        </Link>
-      </p>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+        <Esqueleto className="h-72 rounded-2xl lg:order-first" />
+        <Esqueleto className="h-96 rounded-2xl" />
+      </div>
     )
   }
 
+  const evento = eventos.find((e) => e.id === id)
+  if (!evento) {
+    return (
+      <>
+        <CabecalhoPagina titulo="Evento não encontrado" voltar={{ para: '/eventos', rotulo: 'Eventos' }} />
+        <Aviso tom="atencao">Este evento não existe ou foi removido.</Aviso>
+      </>
+    )
+  }
+
+  const podeEditar = podeEditarEvento(perfil, evento)
+
   async function alternarAtivo(atual: Evento) {
-    if (
-      atual.ativo &&
-      !window.confirm('Pausar o evento? O QR code deixa de aceitar cadastros até você reativar.')
-    ) {
-      return
+    if (atual.ativo) {
+      const ok = await confirmar({
+        titulo: 'Pausar o evento?',
+        mensagem: 'O QR code deixa de aceitar cadastros até você reativar. QR codes já impressos continuam valendo.',
+        confirmar: 'Pausar',
+        perigo: true,
+      })
+      if (!ok) return
     }
-    setErro(null)
+    setErroAcao(null)
     setOcupado(true)
     const resposta = await definirEventoAtivo(atual.id, !atual.ativo)
-    if (resposta.erro) setErro(resposta.erro)
-    else await carregar()
+    if (resposta.erro) setErroAcao(resposta.erro)
+    else {
+      await recarregar()
+      avisar(atual.ativo ? 'Evento pausado.' : 'Evento reativado.')
+    }
     setOcupado(false)
   }
 
+  const limite = evento.limite_cadastros
+
   return (
-    <section className="flex max-w-2xl flex-col gap-4">
-      <div className="flex flex-col gap-3 print:hidden">
-        <Link to="/eventos" className="w-fit text-sm text-slate-600 underline">
-          ← Eventos
-        </Link>
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <h1 className="text-xl font-semibold">{evento.nome}</h1>
-          <StatusEvento situacao={evento.situacao} />
+    <>
+      <CabecalhoPagina
+        titulo={evento.nome}
+        selo={<StatusEvento situacao={evento.situacao} />}
+        voltar={{ para: '/eventos', rotulo: 'Eventos' }}
+        acoes={
+          podeEditar && (
+            <>
+              <Link to={`/eventos/${evento.id}/editar`} className="btn-secundario">
+                <Pencil className="size-4" aria-hidden /> Editar
+              </Link>
+              <button
+                type="button"
+                disabled={ocupado}
+                onClick={() => void alternarAtivo(evento)}
+                className={evento.ativo ? 'btn-perigo' : 'btn-destaque'}
+              >
+                {evento.ativo ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
+                {evento.ativo ? 'Pausar' : 'Reativar'}
+              </button>
+            </>
+          )
+        }
+      />
+
+      {erroAcao && <Aviso tom="erro">{erroAcao}</Aviso>}
+      {evento.situacao !== 'aberto' && (
+        <Aviso tom="atencao">O QR code só aceita cadastros enquanto o evento estiver aberto.</Aviso>
+      )}
+
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+        {/* No celular o QR code vem primeiro: é o que mais se usa. */}
+        <div className="order-first lg:order-last lg:sticky lg:top-8">
+          <QrEvento nome={evento.nome} url={urlPublica(evento.slug)} arquivo={evento.slug} />
         </div>
 
-        <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[8rem_1fr]">
-          {evento.local && (
-            <>
-              <dt className="text-slate-500">Local</dt>
-              <dd>{evento.local}</dd>
-            </>
-          )}
-          {evento.descricao && (
-            <>
-              <dt className="text-slate-500">Descrição</dt>
-              <dd>{evento.descricao}</dd>
-            </>
-          )}
-          <dt className="text-slate-500">Período</dt>
-          <dd>
-            {formatarDataHora(evento.valido_de)} até {formatarDataHora(evento.valido_ate)}
-          </dd>
-          <dt className="text-slate-500">Pesquisa</dt>
-          <dd>{evento.pesquisa_nome}</dd>
-          <dt className="text-slate-500">Cadastros</dt>
-          <dd>
-            {evento.total_cadastros}
-            {evento.limite_cadastros ? ` de ${evento.limite_cadastros}` : ''}
-          </dd>
-        </dl>
-
-        {ehAdmin && (
-          <div className="flex gap-4 text-sm">
-            <Link to={`/eventos/${evento.id}/editar`} className="text-teal-800 underline">
-              Editar
-            </Link>
-            <button
-              type="button"
-              disabled={ocupado}
-              onClick={() => void alternarAtivo(evento)}
-              className={`underline disabled:opacity-60 ${evento.ativo ? 'text-red-700' : 'text-teal-800'}`}
-            >
-              {evento.ativo ? 'Pausar' : 'Reativar'}
-            </button>
-          </div>
-        )}
-
-        {evento.situacao !== 'aberto' && (
-          <p className="rounded bg-amber-50 p-2 text-sm text-amber-800">
-            O QR code só aceita cadastros enquanto o evento estiver aberto.
-          </p>
-        )}
+        <section aria-label="Informações do evento" className="cartao flex flex-col gap-5 p-5 sm:p-7 print:hidden">
+          {evento.descricao && <p className="leading-relaxed text-tinta-700">{evento.descricao}</p>}
+          <dl className="flex flex-col gap-4">
+            {evento.local && (
+              <Linha icone={MapPin} rotulo="Local">
+                {evento.local}
+              </Linha>
+            )}
+            <Linha icone={CalendarDays} rotulo="Período de cadastro">
+              {formatarDataHora(evento.valido_de)} até {formatarDataHora(evento.valido_ate)}
+            </Linha>
+            <Linha icone={ClipboardList} rotulo="Pesquisa aplicada">
+              {evento.pesquisa_nome}
+            </Linha>
+            <Linha icone={Users} rotulo="Cadastros recebidos">
+              {evento.total_cadastros}
+              {limite ? ` de ${limite}` : ''}
+            </Linha>
+            {evento.criado_por_nome && (
+              <Linha icone={UserRound} rotulo="Criado por">
+                {evento.criado_por_nome}
+              </Linha>
+            )}
+          </dl>
+        </section>
       </div>
-
-      <QrEvento nome={evento.nome} url={urlPublica(evento.slug)} arquivo={evento.slug} />
-    </section>
+    </>
   )
 }

@@ -21,6 +21,8 @@ por QR code. Sem funções financeiras. Stack e passos de instalação: veja `RE
 - Cadastro de usuários pelo administrador (tela + função `bemaviv-usuarios`): implementado, com editar e desativar; migrations até a 0005.
 - Etapa 2 (painel de eventos + QR code): implementada; migration 0006. Falta testar com dados reais.
 - Próximas: formulário público do evento (hoje `/e/:slug` é só uma página de teste), pesquisa de rua, aprovação/sincronização.
+- Redesenho visual (17/12/2026): identidade Bem Aviv (azul #0d5aae, verde #6caf1d, verde claro #96c660, azul claro #80add7, fundo #e5eef2; só tema claro), fonte Plus Jakarta Sans, ícones lucide-react, menu lateral no computador e barra inferior no celular, telas divididas por rota. Tokens em `tailwind.config.js` e componentes em `src/index.css` e `src/components/ui.tsx`. O símbolo em `src/components/Marca.tsx` é provisório: trocar pelo logo oficial.
+- Eventos: administrador e distribuidor criam; distribuidor edita/pausa só os próprios (migration 0007). Representante só consulta.
 - Redesenho das tabelas: adiado pelo Leonardo (ainda não sabe o que ajustar).
 
 ## Fluxo com mais de uma conta
