@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase'
-import type { Papel } from '@/types'
+import type { Papel, Resposta } from '@/types'
 
 export type Convite = {
   id: string
@@ -18,8 +18,6 @@ export type DadosUsuario = {
   whatsapp: string
   papel: Papel
 }
-
-type Resposta<T> = { dados: T; erro: null } | { dados: null; erro: string }
 
 const MENSAGENS: Record<string, string> = {
   nome_invalido: 'Informe o nome (de 2 a 80 letras).',

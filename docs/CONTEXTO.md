@@ -19,7 +19,9 @@ por QR code. Sem funções financeiras. Stack e passos de instalação: veja `RE
 ## Onde estamos
 - Etapa 1 pronta: login, perfis, papéis, página de teste do evento.
 - Cadastro de usuários pelo administrador (tela + função `bemaviv-usuarios`): implementado, com editar e desativar; migrations até a 0005.
-- Próximas: painel de eventos + QR code, formulário público, pesquisa de rua, aprovação/sincronização.
+- Etapa 2 (painel de eventos + QR code): implementada; migration 0006. Falta testar com dados reais.
+- Próximas: formulário público do evento (hoje `/e/:slug` é só uma página de teste), pesquisa de rua, aprovação/sincronização.
+- Redesenho das tabelas: adiado pelo Leonardo (ainda não sabe o que ajustar).
 
 ## Fluxo com mais de uma conta
 1. A fonte da verdade é o repositório no GitHub (oleoslemos/nbemaviv), não o chat.

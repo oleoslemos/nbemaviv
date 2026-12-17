@@ -23,3 +23,17 @@ export function mascararWhatsapp(valor: string): string {
   const fim = resto.slice(4)
   return `(${ddd}) ${meio}${fim ? `-${fim}` : ''}`
 }
+
+const dois = (n: number) => String(n).padStart(2, '0')
+
+/** Converte uma data (ISO ou Date) para o formato do campo datetime-local, no horário do navegador. */
+export function paraInputLocal(data: string | Date): string {
+  const d = new Date(data)
+  return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}T${dois(d.getHours())}:${dois(d.getMinutes())}`
+}
+
+/** Valor do campo datetime-local (horário do navegador) para ISO, que é o que vai ao banco. */
+export const deInputLocal = (valor: string): string => new Date(valor).toISOString()
+
+export const formatarDataHora = (iso: string): string =>
+  new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })

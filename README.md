@@ -24,7 +24,7 @@ React + Vite + TypeScript + Tailwind, Supabase (Auth + Postgres) e deploy na Ver
    cp .env.example .env.local   # preencha URL e anon key do projeto bemaviv
    ```
 2. **Banco**: no Supabase (projeto **bemaviv**) → SQL Editor, rode em ordem os arquivos de
-   `supabase/migrations/` (`...0001` até `...0005`). Ou, com a CLI: `supabase db push`.
+   `supabase/migrations/` (`...0001` até `...0006`). Ou, com a CLI: `supabase db push`.
 3. **Primeiro administrador**: crie o usuário em Authentication → Users e rode (trocando o e-mail):
    ```sql
    update public.bemaviv_perfis
@@ -45,6 +45,14 @@ React + Vite + TypeScript + Tailwind, Supabase (Auth + Postgres) e deploy na Ver
    `supabase/functions/bemaviv-usuarios/index.ts`.) A chave `service_role` já existe dentro da função;
    não precisa configurar nada no app.
 6. **Rodar local**: `npm run dev`
+
+## Eventos e QR code
+
+- **Eventos** (menu): todos os usuários ativos veem a lista e o QR code; só o **administrador** cria, edita e pausa.
+- Ao criar, o sistema gera o endereço `/e/<nome>-<código>` e o QR code, que dá para **baixar em PNG**, copiar o link ou **imprimir como cartaz**.
+- O endereço não muda depois de criado (o QR já impresso continua valendo). Com cadastros feitos, a pesquisa do evento não pode ser trocada.
+- Evento não é apagado: use **Pausar**. O QR code só aceita cadastros com o evento aberto (dentro da validade, ativo e com vagas).
+- `VITE_APP_URL` define o endereço usado no QR code; sem ela, vale o endereço em que o painel está aberto.
 
 ## Como os usuários entram
 

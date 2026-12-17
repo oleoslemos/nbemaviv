@@ -10,12 +10,15 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen">
-      <header className="border-b border-slate-200 bg-white">
+      <header className="border-b border-slate-200 bg-white print:hidden">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-3 px-4 py-3">
           <span className="font-semibold text-teal-800">Bem Aviv</span>
           <nav className="flex flex-1 gap-1">
             <NavLink to="/painel" className={link}>
               Início
+            </NavLink>
+            <NavLink to="/eventos" className={link}>
+              Eventos
             </NavLink>
             {perfil?.papel === 'administrador' && (
               <NavLink to="/usuarios" className={link}>

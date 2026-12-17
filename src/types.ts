@@ -18,3 +18,6 @@ export const ROTULO_PAPEL: Record<Papel, string> = {
   distribuidor: 'Distribuidor',
   representante: 'Representante',
 }
+
+/** Resultado de uma chamada ao servidor: ou vêm os dados, ou uma mensagem de erro. */
+export type Resposta<T> = { dados: T; erro: null } | { dados: null; erro: string }

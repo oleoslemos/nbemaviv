@@ -8,16 +8,24 @@ export default function Painel() {
     <section className="flex flex-col gap-4">
       <h1 className="text-xl font-semibold">Olá, {perfil?.nome}!</h1>
       <p className="text-slate-600">
-        Eventos, pesquisa de rua e contatos chegam nas próximas etapas.
+        Pesquisa de rua e contatos chegam nas próximas etapas.
       </p>
-      {perfil?.papel === 'administrador' && (
+      <div className="flex flex-wrap gap-3">
         <Link
-          to="/usuarios"
-          className="w-fit rounded border border-slate-300 bg-white px-4 py-2 hover:bg-slate-100"
+          to="/eventos"
+          className="rounded border border-slate-300 bg-white px-4 py-2 hover:bg-slate-100"
         >
-          Gerenciar usuários
+          Eventos e QR codes
         </Link>
-      )}
+        {perfil?.papel === 'administrador' && (
+          <Link
+            to="/usuarios"
+            className="rounded border border-slate-300 bg-white px-4 py-2 hover:bg-slate-100"
+          >
+            Gerenciar usuários
+          </Link>
+        )}
+      </div>
     </section>
   )
 }
