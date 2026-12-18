@@ -1,420 +1,370 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import {
-  BellRing,
   CalendarClock,
+  CircleCheck,
   ClipboardList,
-  History,
   MessageCircle,
+  NotebookPen,
   Phone,
-  UserRound,
+  RotateCcw,
+  Trash2,
+  UserPlus,
+  type LucideIcon,
 } from 'lucide-react'
-import SeloStatus from '@/components/StatusContato'
-import { Aviso, CabecalhoPagina, Campo, EstadoVazio, Esqueleto, Secao } from '@/components/ui'
+import { Aviso, CabecalhoPagina, Esqueleto } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { useFeedback } from '@/hooks/useFeedback'
-import { dataEmBrasilia } from '@/lib/cadastroPublico'
 import {
-  agendarContato,
-  ETAPAS_ESCOLHA,
-  horariosDoContato,
+  excluirContato,
   linkWhatsapp,
-  MODELOS_MENSAGEM,
+  listarFollowups,
+  listarRespostasDoContato,
+  mudarStatusContato,
   obterContato,
-  registrarAcompanhamento,
-  STATUS,
-  TIPO_CONTATO,
-  type DetalheCompleto,
+  podeExcluirContato,
+  registrarFollowup,
+  retornoAtrasado,
+  ROTULO_RESULTADO,
+  ROTULO_STATUS,
+  ROTULO_TIPO,
+  TIPOS_MANUAIS,
+  type Contato,
+  type Followup,
+  type ItemPesquisa,
+  type ResultadoFollowup,
   type StatusContato,
-  type TipoContato,
+  type TipoFollowup,
 } from '@/lib/contatos'
-import { formatarDataHora, mascararCep, mascararWhatsapp, primeiroNome } from '@/lib/formatos'
+import { deInputLocal, formatarDataHora, mascararWhatsapp } from '@/lib/formatos'
 
-const TIPOS: TipoContato[] = ['whatsapp', 'ligacao', 'visita', 'apresentacao', 'outro']
-
-/** Data de hoje (AAAA-MM-DD, horário de Brasília) mais N dias. */
-const emDias = (n: number) => dataEmBrasilia(n)
+const ICONE_TIPO: Record<TipoFollowup, LucideIcon> = {
+  pesquisa: ClipboardList,
+  whatsapp: MessageCircle,
+  ligacao: Phone,
+  visita: UserPlus,
+  reuniao: UserPlus,
+  outro: NotebookPen,
+}
 
 function Dado({ rotulo, valor }: { rotulo: string; valor: string | null | undefined }) {
   if (!valor) return null
   return (
     <div>
-      <dt className="text-xs text-tinta-500">{rotulo}</dt>
+      <dt className="text-xs font-medium text-tinta-600">{rotulo}</dt>
       <dd className="text-sm text-tinta">{valor}</dd>
     </div>
   )
 }
 
-function textoResposta(v: unknown): string {
-  if (Array.isArray(v)) return v.join(', ')
-  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)) return formatarDataHora(v)
-  return String(v ?? '')
-}
-
-/* ------------------------------ Registrar contato ------------------------------ */
-
-function FormRegistro({ contatoId, status, aoSalvar }: { contatoId: string; status: StatusContato; aoSalvar: () => void }) {
-  const { avisar } = useFeedback()
-  const [tipo, setTipo] = useState<TipoContato>('whatsapp')
-  const [anotacao, setAnotacao] = useState('')
-  const [etapa, setEtapa] = useState<StatusContato | ''>('')
-  const [dataRetorno, setDataRetorno] = useState('')
-  const [horaRetorno, setHoraRetorno] = useState('09:00')
-  const [salvando, setSalvando] = useState(false)
-  const [erro, setErro] = useState<string | null>(null)
-
-  async function salvar(e: FormEvent) {
-    e.preventDefault()
-    setErro(null)
-    if (!anotacao.trim() && !etapa) {
-      setErro('Escreva o que foi conversado ou escolha a nova etapa.')
-      return
-    }
-    setSalvando(true)
-    const r = await registrarAcompanhamento(contatoId, {
-      tipo,
-      anotacao,
-      novoStatus: etapa || null,
-      proximoContato: dataRetorno ? new Date(`${dataRetorno}T${horaRetorno || '09:00'}`).toISOString() : null,
-    })
-    setSalvando(false)
-    if (r.erro) return setErro(r.erro)
-    avisar('Contato registrado.')
-    setAnotacao('')
-    setEtapa('')
-    setDataRetorno('')
-    aoSalvar()
-  }
-
+function ItemHistorico({ f, itens, primeiro }: { f: Followup; itens?: ItemPesquisa[]; primeiro: boolean }) {
+  const Icone = ICONE_TIPO[f.tipo]
   return (
-    <form onSubmit={salvar} noValidate>
-      <Secao titulo="Registrar contato" descricao="Anote o que aconteceu e quando falar de novo com a pessoa.">
-        <fieldset>
-          <legend className="rotulo">Como foi o contato?</legend>
-          <div className="flex flex-wrap gap-2">
-            {TIPOS.map((t) => (
-              <button
-                key={t}
-                type="button"
-                aria-pressed={tipo === t}
-                onClick={() => setTipo(t)}
-                className={`btn-pequeno rounded-full px-3.5 ${tipo === t ? 'btn-primario' : 'btn-secundario'}`}
-              >
-                {TIPO_CONTATO[t]}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        <Campo rotulo="O que foi conversado (opcional)">
-          <textarea className="campo resize-y" rows={3} maxLength={1000} value={anotacao} onChange={(e) => setAnotacao(e.target.value)} />
-        </Campo>
-
-        <Campo rotulo="Etapa" dica="Deixe em “manter” se a etapa continua a mesma.">
-          <select className="campo" value={etapa} onChange={(e) => setEtapa(e.target.value as StatusContato | '')}>
-            <option value="">Manter ({STATUS[status].rotulo})</option>
-            {ETAPAS_ESCOLHA.filter((s) => s !== status).map((s) => (
-              <option key={s} value={s}>
-                {STATUS[s].rotulo}
-              </option>
-            ))}
-          </select>
-        </Campo>
-
-        <fieldset>
-          <legend className="rotulo">
-            Próximo contato <span className="font-normal text-tinta-500">(opcional)</span>
-          </legend>
-          <div className="mb-2 flex flex-wrap gap-2">
-            {[
-              ['Amanhã', 1],
-              ['Em 3 dias', 3],
-              ['Em 1 semana', 7],
-              ['Em 1 mês', 30],
-            ].map(([rotulo, dias]) => (
-              <button key={rotulo} type="button" className="btn-secundario btn-pequeno rounded-full" onClick={() => setDataRetorno(emDias(dias as number))}>
-                {rotulo}
-              </button>
-            ))}
-          </div>
-          <div className="grid grid-cols-[minmax(0,1fr)_8.75rem] gap-2">
-            <input type="date" aria-label="Dia do próximo contato" className="campo min-w-0" min={emDias(0)} value={dataRetorno} onChange={(e) => setDataRetorno(e.target.value)} />
-            <input type="time" aria-label="Hora do próximo contato" className="campo min-w-0" value={horaRetorno} onChange={(e) => setHoraRetorno(e.target.value)} />
-          </div>
-        </fieldset>
-
-        {erro && <Aviso tom="erro">{erro}</Aviso>}
-        <button type="submit" className="btn-primario w-full sm:w-fit" disabled={salvando}>
-          {salvando ? 'Salvando…' : 'Salvar contato'}
-        </button>
-      </Secao>
-    </form>
-  )
-}
-
-/* ---------------------------------- Agendamento ---------------------------------- */
-
-function Agendamento({ contatoId, agendado, aoMudar }: { contatoId: string; agendado: string | null; aoMudar: () => void }) {
-  const { avisar, confirmar } = useFeedback()
-  const [aberto, setAberto] = useState(false)
-  const [data, setData] = useState('')
-  const [horarios, setHorarios] = useState<string[] | null | undefined>(undefined)
-  const [hora, setHora] = useState('')
-  const [erro, setErro] = useState<string | null>(null)
-  const [salvando, setSalvando] = useState(false)
-
-  useEffect(() => {
-    if (!data) return
-    let ativo = true
-    void horariosDoContato(contatoId, data).then((l) => ativo && setHorarios(l))
-    return () => {
-      ativo = false
-    }
-  }, [contatoId, data])
-
-  async function confirmarHorario() {
-    setSalvando(true)
-    setErro(null)
-    const r = await agendarContato(contatoId, new Date(`${data}T${hora}:00-03:00`).toISOString())
-    setSalvando(false)
-    if (r.erro) return setErro(r.erro)
-    avisar('Agendamento salvo.')
-    setAberto(false)
-    setData('')
-    setHora('')
-    aoMudar()
-  }
-
-  async function cancelar() {
-    const ok = await confirmar({ titulo: 'Cancelar o agendamento?', mensagem: 'O horário volta a ficar livre para outras pessoas.', confirmar: 'Cancelar agendamento', perigo: true })
-    if (!ok) return
-    const r = await agendarContato(contatoId, null)
-    if (r.erro) return avisar(r.erro, 'erro')
-    avisar('Agendamento cancelado.')
-    aoMudar()
-  }
-
-  return (
-    <Secao titulo="Agendamento" descricao="Horários a partir das 08h, com 3h de intervalo entre agendamentos, até 30 dias à frente.">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-sm text-tinta">
-          <CalendarClock className="size-4 text-sky-700" aria-hidden />
-          {agendado ? <strong className="font-semibold">{formatarDataHora(agendado)}</strong> : <span className="text-tinta-600">Sem horário marcado.</span>}
+    <li className="relative flex gap-3 pb-5 last:pb-0">
+      <span aria-hidden className="absolute bottom-0 left-[15px] top-8 w-px bg-tinta-200 last:hidden" />
+      <span
+        className={`grid size-8 shrink-0 place-items-center rounded-full ${
+          f.tipo === 'pesquisa' ? 'bg-verde-100 text-verde-800' : 'bg-marca-50 text-marca-700'
+        }`}
+      >
+        <Icone className="size-4" aria-hidden />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold text-tinta">
+          {ROTULO_TIPO[f.tipo]}
+          {primeiro && <span className="selo ml-2 bg-verde-100 text-verde-800">Primeiro registro</span>}
         </p>
-        <div className="flex gap-2">
-          <button type="button" className="btn-secundario btn-pequeno" onClick={() => setAberto((v) => !v)}>
-            {agendado ? 'Remarcar' : 'Agendar'}
-          </button>
-          {agendado && (
-            <button type="button" className="btn-fantasma btn-pequeno text-red-700 hover:bg-red-50" onClick={() => void cancelar()}>
-              Cancelar
-            </button>
-          )}
-        </div>
-      </div>
-
-      {aberto && (
-        <div className="flex flex-col gap-3 rounded-xl bg-tinta-50 p-3.5">
-          <Campo rotulo="Dia">
-            <input
-              type="date"
-              className="campo"
-              min={emDias(0)}
-              max={emDias(30)}
-              value={data}
-              onChange={(e) => {
-                setData(e.target.value)
-                setHora('')
-                setHorarios(undefined)
-              }}
-            />
-          </Campo>
-          {data && horarios === undefined && <p className="text-sm text-tinta-600">Buscando horários livres…</p>}
-          {horarios === null && <p className="text-sm font-medium text-red-700">Não foi possível buscar os horários.</p>}
-          {horarios && horarios.length === 0 && <p className="text-sm text-amber-900">Sem horários livres neste dia. Escolha outro dia.</p>}
-          {horarios && horarios.length > 0 && (
-            <div role="radiogroup" aria-label="Horários livres" className="grid grid-cols-4 gap-2">
-              {horarios.map((h) => (
-                <label key={h} className="relative block cursor-pointer">
-                  <input type="radio" name="horario-agenda" className="peer sr-only" checked={hora === h} onChange={() => setHora(h)} />
-                  <span className="grid min-h-11 place-items-center rounded-xl border border-tinta-200 bg-white text-[15px] transition peer-checked:border-marca-600 peer-checked:bg-marca-600 peer-checked:font-semibold peer-checked:text-white peer-focus-visible:ring-4 peer-focus-visible:ring-marca-500/25">
-                    {h}
-                  </span>
-                </label>
+        <p className="text-xs text-tinta-600">
+          {formatarDataHora(f.realizado_em)}
+          {f.usuario?.nome && ` · ${f.usuario.nome}`}
+        </p>
+        {f.resultado && <p className="mt-1 text-[13px] font-medium text-tinta-700">{ROTULO_RESULTADO[f.resultado]}</p>}
+        {f.observacao && <p className="mt-1 whitespace-pre-line text-[13px] text-tinta-700">{f.observacao}</p>}
+        {f.proximo_contato && (
+          <p
+            className={`mt-1.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+              retornoAtrasado(f.proximo_contato) ? 'bg-red-50 text-red-700' : 'bg-marca-50 text-marca-700'
+            }`}
+          >
+            <CalendarClock className="size-3.5" aria-hidden />
+            Retorno: {formatarDataHora(f.proximo_contato)}
+          </p>
+        )}
+        {f.tipo === 'pesquisa' && itens && itens.length > 0 && (
+          <details className="mt-2 rounded-lg bg-tinta-50 p-3 text-[13px] ring-1 ring-inset ring-tinta-200/60" open>
+            <summary className="cursor-pointer font-medium text-marca-700">Respostas da pesquisa</summary>
+            <dl className="mt-2 flex flex-col gap-2">
+              {itens.map((i) => (
+                <div key={i.pergunta}>
+                  <dt className="text-xs text-tinta-600">{i.pergunta}</dt>
+                  <dd className="font-medium text-tinta">{i.resposta}</dd>
+                </div>
               ))}
-            </div>
-          )}
-          {erro && <Aviso tom="erro">{erro}</Aviso>}
-          <button type="button" className="btn-primario w-full sm:w-fit" disabled={!hora || salvando} onClick={() => void confirmarHorario()}>
-            {salvando ? 'Salvando…' : 'Confirmar horário'}
-          </button>
-        </div>
-      )}
-    </Secao>
+            </dl>
+          </details>
+        )}
+        {f.tipo === 'pesquisa' && itens && itens.length === 0 && (
+          <p className="mt-1 text-[13px] text-tinta-600">Pesquisa enviada sem respostas.</p>
+        )}
+      </div>
+    </li>
   )
 }
-
-/* -------------------------------------- Página -------------------------------------- */
 
 export default function ContatoDetalhe() {
   const { id = '' } = useParams()
+  const navegar = useNavigate()
   const { perfil } = useAuth()
-  const [detalhe, setDetalhe] = useState<DetalheCompleto | null | undefined>(undefined)
+  const { avisar, confirmar } = useFeedback()
+
+  const [contato, setContato] = useState<Contato | null | undefined>(undefined)
+  const [historico, setHistorico] = useState<Followup[]>([])
+  const [respostas, setRespostas] = useState<Record<string, ItemPesquisa[]>>({})
   const [erro, setErro] = useState<string | null>(null)
+  const [erroAcao, setErroAcao] = useState<string | null>(null)
+  const [ocupado, setOcupado] = useState(false)
+
+  const [tipo, setTipo] = useState<TipoFollowup>('whatsapp')
+  const [resultado, setResultado] = useState<ResultadoFollowup | ''>('')
+  const [observacao, setObservacao] = useState('')
+  const [retorno, setRetorno] = useState('')
+  const [salvando, setSalvando] = useState(false)
 
   const carregar = useCallback(async () => {
-    const r = await obterContato(id)
-    if (r.dados === null && r.erro) setErro(r.erro)
-    else {
-      setErro(null)
-      setDetalhe(r.dados)
-    }
+    const [c, h, r] = await Promise.all([obterContato(id), listarFollowups(id), listarRespostasDoContato(id)])
+    if (c.dados === null && c.erro) return setErro(c.erro)
+    setContato(c.dados)
+    if (h.dados) setHistorico(h.dados)
+    if (r.dados) setRespostas(r.dados)
+    setErro(h.erro ?? r.erro)
   }, [id])
 
   useEffect(() => {
     void carregar()
   }, [carregar])
 
-  if (erro) return <Aviso tom="erro">{erro}</Aviso>
-  if (detalhe === undefined) return <Esqueleto className="h-64 rounded-xl" />
-  if (detalhe === null) {
+  if (contato === null) return <Navigate to="/contatos" replace />
+
+  async function salvarFollowup(e: FormEvent) {
+    e.preventDefault()
+    if (!perfil || !contato) return
+    if (!resultado && !observacao.trim()) return setErroAcao('Informe o resultado ou escreva uma observação.')
+    setErroAcao(null)
+    setSalvando(true)
+    const r = await registrarFollowup(contato.id, perfil.id, {
+      tipo,
+      resultado,
+      observacao,
+      proximo_contato_iso: retorno ? deInputLocal(retorno) : null,
+    })
+    setSalvando(false)
+    if (r.erro) return setErroAcao(r.erro)
+    setResultado('')
+    setObservacao('')
+    setRetorno('')
+    avisar('Contato registrado.')
+    await carregar()
+  }
+
+  async function mudarStatus(status: StatusContato, mensagem: string) {
+    if (!contato) return
+    setErroAcao(null)
+    setOcupado(true)
+    const r = await mudarStatusContato(contato.id, status, perfil?.id)
+    setOcupado(false)
+    if (r.erro) return setErroAcao(r.erro)
+    avisar(mensagem)
+    await carregar()
+  }
+
+  async function descartar() {
+    if (!contato) return
+    const ok = await confirmar({
+      titulo: 'Descartar este contato?',
+      mensagem: 'Ele sai da lista de contatos em andamento, mas o histórico fica guardado. Para apagar de vez, use Excluir.',
+      confirmar: 'Descartar',
+      perigo: true,
+    })
+    if (ok) await mudarStatus('descartado', 'Contato descartado.')
+  }
+
+  async function excluir() {
+    if (!contato) return
+    const ok = await confirmar({
+      titulo: 'Excluir este cadastro?',
+      mensagem: `${contato.nome_social ?? contato.nome} será removido da pré-venda, junto com o histórico de contatos e as respostas da pesquisa. A exclusão não pode ser desfeita.`,
+      confirmar: 'Excluir',
+      perigo: true,
+    })
+    if (!ok) return
+    setErroAcao(null)
+    setOcupado(true)
+    const r = await excluirContato(contato.id)
+    if (r.erro) {
+      setErroAcao(r.erro)
+      setOcupado(false)
+      return
+    }
+    avisar('Cadastro excluído.')
+    navegar('/contatos', { replace: true })
+  }
+
+  if (erro) {
     return (
       <>
-        <CabecalhoPagina titulo="Pré-cadastro não encontrado" voltar={{ para: '/contatos', rotulo: 'Pré-venda' }} />
-        <EstadoVazio icone={UserRound} titulo="Não encontramos esta pessoa">Ela pode ter sido removida ou você não tem acesso.</EstadoVazio>
+        <CabecalhoPagina titulo="Contato" voltar={{ para: '/contatos', rotulo: 'Contatos' }} />
+        <Aviso tom="erro">{erro}</Aviso>
       </>
     )
   }
 
-  const { contato: c, respostas, historico } = detalhe
-  const distribuidor = primeiroNome(perfil?.nome ?? '') || 'da equipe'
-  const endereco = [c.logradouro && `${c.logradouro}${c.numero ? `, ${c.numero}` : ''}`, c.complemento, c.bairro, c.cidade && `${c.cidade}${c.uf ? `/${c.uf}` : ''}`]
+  if (contato === undefined) {
+    return (
+      <>
+        <Esqueleto className="h-10 w-2/3" />
+        <Esqueleto className="h-40 rounded-xl" />
+        <Esqueleto className="h-60 rounded-xl" />
+      </>
+    )
+  }
+
+  const status = ROTULO_STATUS[contato.status]
+  const admin = perfil?.papel === 'administrador'
+  const emAndamento = contato.status === 'novo' || contato.status === 'em_contato'
+  const podeRegistrar = emAndamento && (admin || contato.responsavel_id === perfil?.id)
+  const temPesquisa = historico.some((h) => h.tipo === 'pesquisa')
+  const endereco = [
+    [contato.logradouro, contato.numero].filter(Boolean).join(', '),
+    contato.complemento,
+    contato.bairro,
+    [contato.cidade, contato.uf].filter(Boolean).join(' - '),
+  ]
     .filter(Boolean)
     .join(' · ')
 
   return (
     <>
       <CabecalhoPagina
-        titulo={c.nome}
-        descricao={c.nome_social ? `Prefere ser chamado(a) de ${c.nome_social}` : undefined}
-        voltar={{ para: '/contatos', rotulo: 'Pré-venda' }}
-        selo={<SeloStatus status={c.status} />}
+        titulo={contato.nome_social ?? contato.nome}
+        descricao={contato.nome_social ? contato.nome : undefined}
+        voltar={{ para: '/contatos', rotulo: 'Contatos' }}
+        selo={<span className={`selo ${status.classe}`}>{status.rotulo}</span>}
+        acoes={
+          <>
+            <a href={linkWhatsapp(contato.whatsapp)} target="_blank" rel="noreferrer" className="btn-secundario">
+              <MessageCircle className="size-4" aria-hidden /> WhatsApp
+            </a>
+            {podeExcluirContato(perfil, contato) && (
+              <button type="button" disabled={ocupado} onClick={() => void excluir()} className="btn-fantasma text-red-700 hover:bg-red-50">
+                <Trash2 className="size-4" aria-hidden /> Excluir
+              </button>
+            )}
+          </>
+        }
       />
 
-      {!c.pode_editar && (
-        <Aviso tom="info">Somente leitura. O responsável por este pré-cadastro é {c.responsavel_nome ?? 'outro usuário'}.</Aviso>
+      {erroAcao && <Aviso tom="erro">{erroAcao}</Aviso>}
+
+      <section className="cartao p-4 sm:p-5" aria-label="Dados do contato">
+        <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+          <Dado rotulo="WhatsApp" valor={mascararWhatsapp(contato.whatsapp)} />
+          <Dado rotulo="E-mail" valor={contato.email} />
+          <Dado
+            rotulo="Nascimento"
+            valor={contato.data_nascimento ? new Date(`${contato.data_nascimento}T12:00:00`).toLocaleDateString('pt-BR') : null}
+          />
+          <Dado rotulo="Origem" valor={contato.origem === 'evento' ? `Evento: ${contato.evento?.nome ?? 'removido'}` : 'Pré-cadastro (rua)'} />
+          <Dado rotulo="Endereço" valor={endereco} />
+          <Dado rotulo="Ponto de referência" valor={contato.ponto_referencia} />
+          <Dado rotulo="Indicação" valor={contato.referencia} />
+          <Dado rotulo="Observações" valor={contato.observacoes} />
+        </dl>
+
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-tinta-100 pt-4">
+          {emAndamento && admin && (
+            <button type="button" disabled={ocupado} className="btn-destaque btn-pequeno" onClick={() => void mudarStatus('aprovado', 'Contato aprovado.')}>
+              <CircleCheck className="size-4" aria-hidden /> Aprovar
+            </button>
+          )}
+          {emAndamento && (admin || contato.responsavel_id === perfil?.id) && (
+            <button type="button" disabled={ocupado} className="btn-secundario btn-pequeno" onClick={() => void descartar()}>
+              Descartar
+            </button>
+          )}
+          {admin && (contato.status === 'descartado' || contato.status === 'aprovado') && (
+            <button type="button" disabled={ocupado} className="btn-secundario btn-pequeno" onClick={() => void mudarStatus('em_contato', 'Contato reaberto.')}>
+              <RotateCcw className="size-4" aria-hidden /> Reabrir
+            </button>
+          )}
+        </div>
+      </section>
+
+      {podeRegistrar && (
+        <form onSubmit={(e) => void salvarFollowup(e)} className="cartao flex flex-col gap-4 p-4 sm:p-5">
+          <h2 className="text-base font-semibold text-tinta">Registrar contato</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className="rotulo">Como foi o contato</span>
+              <select className="campo" value={tipo} onChange={(e) => setTipo(e.target.value as TipoFollowup)}>
+                {TIPOS_MANUAIS.map((t) => (
+                  <option key={t} value={t}>
+                    {ROTULO_TIPO[t]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="rotulo">Resultado</span>
+              <select className="campo" value={resultado} onChange={(e) => setResultado(e.target.value as ResultadoFollowup | '')}>
+                <option value="">Selecione</option>
+                {(Object.keys(ROTULO_RESULTADO) as ResultadoFollowup[]).map((r) => (
+                  <option key={r} value={r}>
+                    {ROTULO_RESULTADO[r]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <label className="block">
+            <span className="rotulo">Observação</span>
+            <textarea className="campo min-h-24" value={observacao} onChange={(e) => setObservacao(e.target.value)} maxLength={1000} placeholder="O que foi conversado, o que o cliente pediu…" />
+          </label>
+          <label className="block sm:max-w-xs">
+            <span className="rotulo">Próximo contato (opcional)</span>
+            <input className="campo" type="datetime-local" value={retorno} onChange={(e) => setRetorno(e.target.value)} />
+          </label>
+          <button type="submit" className="btn-primario sm:w-fit" disabled={salvando}>
+            {salvando ? 'Salvando…' : 'Salvar registro'}
+          </button>
+        </form>
       )}
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <Secao titulo="Falar com a pessoa" descricao={mascararWhatsapp(c.whatsapp)}>
-            <div className="flex flex-wrap gap-2">
-              <a href={linkWhatsapp(c.whatsapp)} target="_blank" rel="noopener noreferrer" className="btn-destaque">
-                <MessageCircle className="size-4" aria-hidden /> Abrir WhatsApp
-              </a>
-              <a href={`tel:+55${c.whatsapp.replace(/\D/g, '').replace(/^55(?=\d{11}$)/, '')}`} className="btn-secundario">
-                <Phone className="size-4" aria-hidden /> Ligar
-              </a>
-            </div>
-            <div>
-              <p className="rotulo">Mensagem pronta</p>
-              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                {MODELOS_MENSAGEM.map((m) => (
-                  <a
-                    key={m.id}
-                    href={linkWhatsapp(c.whatsapp, m.texto({ nome: c.nome, agendado: c.agendado_para ? formatarDataHora(c.agendado_para) : null, distribuidor }))}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-secundario btn-pequeno justify-start"
-                  >
-                    <MessageCircle className="size-4 text-verde-700" aria-hidden /> {m.rotulo}
-                  </a>
-                ))}
+      <section className="cartao p-4 sm:p-5" aria-label="Histórico de follow-up">
+        <h2 className="mb-4 text-base font-semibold text-tinta">Histórico</h2>
+        <ol className="flex flex-col">
+          {!temPesquisa && (
+            <li className="relative flex gap-3 pb-5">
+              <span aria-hidden className="absolute bottom-0 left-[15px] top-8 w-px bg-tinta-200" />
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-verde-100 text-verde-800">
+                <UserPlus className="size-4" aria-hidden />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-tinta">
+                  Cadastro
+                  <span className="selo ml-2 bg-verde-100 text-verde-800">Primeiro registro</span>
+                </p>
+                <p className="text-xs text-tinta-600">{formatarDataHora(contato.criado_em)}</p>
+                <p className="mt-1 text-[13px] text-tinta-700">
+                  {contato.origem === 'evento' ? `Cadastrou-se pelo evento ${contato.evento?.nome ?? ''}, sem responder a pesquisa.` : 'Pré-cadastro feito pela equipe.'}
+                </p>
               </div>
-            </div>
-          </Secao>
-
-          {c.pode_editar && <Agendamento contatoId={c.id} agendado={c.agendado_para} aoMudar={() => void carregar()} />}
-          {!c.pode_editar && c.agendado_para && (
-            <Secao titulo="Agendamento">
-              <p className="flex items-center gap-2 text-sm">
-                <CalendarClock className="size-4 text-sky-700" aria-hidden /> <strong>{formatarDataHora(c.agendado_para)}</strong>
-              </p>
-            </Secao>
+            </li>
           )}
-
-          {c.pode_editar && <FormRegistro contatoId={c.id} status={c.status} aoSalvar={() => void carregar()} />}
-
-          {c.proximo_contato_em && (
-            <p className="flex items-center gap-2 rounded-xl bg-amber-50 px-3.5 py-3 text-sm text-amber-900 ring-1 ring-inset ring-amber-200">
-              <BellRing className="size-4 shrink-0" aria-hidden /> Próximo contato: <strong>{formatarDataHora(c.proximo_contato_em)}</strong>
-            </p>
-          )}
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-4">
-          <Secao titulo="Dados">
-            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Dado rotulo="E-mail" valor={c.email} />
-              <Dado rotulo="Nascimento" valor={c.data_nascimento ? new Date(`${c.data_nascimento}T12:00:00`).toLocaleDateString('pt-BR') : null} />
-              <Dado rotulo="CEP" valor={c.cep ? mascararCep(c.cep) : null} />
-              <Dado rotulo="Referência" valor={c.referencia} />
-              <Dado rotulo="Origem" valor={c.origem === 'evento' ? `Evento: ${c.evento_nome ?? 'excluído'}` : 'Pesquisa de rua'} />
-              <Dado rotulo="Responsável" valor={c.responsavel_nome} />
-              <Dado rotulo="Cadastrado em" valor={formatarDataHora(c.criado_em)} />
-            </dl>
-            {endereco && <Dado rotulo="Endereço" valor={endereco} />}
-            {c.ponto_referencia && <Dado rotulo="Ponto de referência" valor={c.ponto_referencia} />}
-          </Secao>
-
-          <Secao titulo="Respostas da pesquisa">
-            {respostas.length === 0 ? (
-              <p className="text-sm text-tinta-600">Nenhuma resposta registrada.</p>
-            ) : (
-              <dl className="flex flex-col gap-3">
-                {respostas.map((r) => (
-                  <div key={`${r.secao}-${r.texto}`} className="flex gap-3">
-                    <ClipboardList className="mt-0.5 size-4 shrink-0 text-marca-600" aria-hidden />
-                    <div className="min-w-0">
-                      <dt className="text-[13px] text-tinta-600">{r.texto}</dt>
-                      <dd className="text-sm font-medium text-tinta">{textoResposta(r.valor)}</dd>
-                    </div>
-                  </div>
-                ))}
-              </dl>
-            )}
-          </Secao>
-
-          <Secao titulo="Histórico">
-            {historico.length === 0 ? (
-              <p className="text-sm text-tinta-600">Nenhum contato registrado ainda.</p>
-            ) : (
-              <ol className="flex flex-col gap-4 border-l border-tinta-200 pl-4">
-                {historico.map((h) => (
-                  <li key={h.id} className="relative">
-                    <span className="absolute -left-[1.4rem] top-1 grid size-3 place-items-center rounded-full bg-white ring-2 ring-marca-500">
-                      <History className="size-0" aria-hidden />
-                    </span>
-                    <p className="text-[13px] font-semibold text-tinta">
-                      {TIPO_CONTATO[h.tipo]}
-                      <span className="ml-2 font-normal text-tinta-500">{formatarDataHora(h.criado_em)}</span>
-                    </p>
-                    {h.anotacao && <p className="mt-0.5 whitespace-pre-line text-sm text-tinta-700">{h.anotacao}</p>}
-                    {h.status_novo && (
-                      <p className="mt-1 text-xs text-tinta-600">
-                        Etapa: {h.status_anterior ? `${STATUS[h.status_anterior].rotulo} → ` : ''}
-                        <strong>{STATUS[h.status_novo].rotulo}</strong>
-                      </p>
-                    )}
-                    {h.proximo_contato_em && <p className="mt-0.5 text-xs text-amber-800">Retornar em {formatarDataHora(h.proximo_contato_em)}</p>}
-                    {h.feito_por_nome && <p className="mt-0.5 text-xs text-tinta-500">por {h.feito_por_nome}</p>}
-                  </li>
-                ))}
-              </ol>
-            )}
-          </Secao>
-        </div>
-      </div>
+          {historico.map((f, i) => (
+            <ItemHistorico key={f.id} f={f} itens={f.resposta_id ? respostas[f.resposta_id] : undefined} primeiro={temPesquisa && i === 0 && f.tipo === 'pesquisa'} />
+          ))}
+        </ol>
+      </section>
     </>
   )
 }

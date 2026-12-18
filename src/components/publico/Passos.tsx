@@ -87,8 +87,9 @@ export function PassoDados({ form, erros, mudar }: { form: Formulario; erros: Er
         id="nome"
         rotulo="Nome completo"
         value={form.nome}
-        onChange={(e) => mudar({ nome: e.target.value })}
+        onChange={(e) => mudar({ nome: e.target.value.toLocaleUpperCase('pt-BR') })}
         erro={erros.nome}
+        className="uppercase"
         autoComplete="name"
         maxLength={120}
       />
@@ -123,7 +124,7 @@ export function PassoDados({ form, erros, mudar }: { form: Formulario; erros: Er
         type="email"
         inputMode="email"
         value={form.email}
-        onChange={(e) => mudar({ email: e.target.value.trim() })}
+        onChange={(e) => mudar({ email: e.target.value.trim().toLowerCase() })}
         erro={erros.email}
         autoComplete="email"
         autoCapitalize="none"
