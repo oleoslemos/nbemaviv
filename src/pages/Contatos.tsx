@@ -92,7 +92,7 @@ export default function Contatos() {
 
   return (
     <>
-      <CabecalhoPagina titulo="Pré-cadastros" descricao="Pessoas que responderam a pesquisa. Acompanhe cada uma até virar cliente." />
+      <CabecalhoPagina titulo="Pré-venda" descricao="Pessoas que responderam a pesquisa. Acompanhe cada uma até virar cliente." />
 
       {erro && <Aviso tom="erro">{erro}</Aviso>}
 

@@ -280,7 +280,7 @@ export default function ContatoDetalhe() {
   if (detalhe === null) {
     return (
       <>
-        <CabecalhoPagina titulo="Pré-cadastro não encontrado" voltar={{ para: '/contatos', rotulo: 'Pré-cadastros' }} />
+        <CabecalhoPagina titulo="Pré-cadastro não encontrado" voltar={{ para: '/contatos', rotulo: 'Pré-venda' }} />
         <EstadoVazio icone={UserRound} titulo="Não encontramos esta pessoa">Ela pode ter sido removida ou você não tem acesso.</EstadoVazio>
       </>
     )
@@ -297,7 +297,7 @@ export default function ContatoDetalhe() {
       <CabecalhoPagina
         titulo={c.nome}
         descricao={c.nome_social ? `Prefere ser chamado(a) de ${c.nome_social}` : undefined}
-        voltar={{ para: '/contatos', rotulo: 'Pré-cadastros' }}
+        voltar={{ para: '/contatos', rotulo: 'Pré-venda' }}
         selo={<SeloStatus status={c.status} />}
       />
 

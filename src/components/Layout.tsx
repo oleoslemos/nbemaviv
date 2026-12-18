@@ -91,7 +91,7 @@ export default function Layout() {
   const itens: Item[] = [
     { para: '/painel', rotulo: 'Início', icone: House },
     { para: '/eventos', rotulo: 'Eventos', icone: CalendarDays },
-    { para: '/contatos', rotulo: 'Pré-cadastros', icone: ContactRound },
+    { para: '/contatos', rotulo: 'Pré-venda', icone: ContactRound },
     ...(ehAdmin(perfil) ? [{ para: '/usuarios', rotulo: 'Usuários', icone: Users }] : []),
   ]
 

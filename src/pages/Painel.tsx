@@ -142,7 +142,7 @@ export default function Painel() {
               <span className="selo bg-amber-100 text-amber-900">{hoje.length}</span>
             </h2>
             <Link to="/contatos" className="text-[13px] font-medium text-marca-700 hover:underline">
-              Ver pré-cadastros
+              Ver pré-venda
             </Link>
           </div>
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -227,7 +227,7 @@ export default function Painel() {
             Atalhos
           </h2>
           <Atalho para="/eventos" icone={QrCode} titulo="Eventos e QR codes" descricao="Veja, imprima e compartilhe." />
-          <Atalho para="/contatos" icone={Users} titulo="Pré-cadastros" descricao="Acompanhe quem respondeu a pesquisa." />
+          <Atalho para="/contatos" icone={Users} titulo="Pré-venda" descricao="Acompanhe quem respondeu a pesquisa." />
           {ehAdmin(perfil) && (
             <Atalho para="/usuarios" icone={UserCog} titulo="Usuários" descricao="Crie acessos e defina os papéis." />
           )}
