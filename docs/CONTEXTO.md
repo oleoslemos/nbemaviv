@@ -34,3 +34,10 @@ por QR code. Sem funções financeiras. Stack e passos de instalação: veja `RE
 - Referência de projeto: tela 1920x1080. `html` usa 16px e cai para 14px a partir de 1024px (`src/index.css`), então todo o `rem` escala junto.
 - Direção: leve e sutil. Cartões brancos com borda fina, sombras suaves, títulos `font-semibold`, sem degradês fortes.
 - Logo oficial em `public/logo-bem-aviv.png` (fundo transparente) e folhas em `public/folhas.png`. Use `<Marca />` e `<Folhas />`. Ícones do app e favicon são PNG (`icone-*.png`).
+
+## Pré-cadastro e acompanhamento (18/12)
+- Quem responde o formulário vira PRÉ-CADASTRO (`bemaviv_contatos`), ainda não é cliente. Etapas (`status`): novo > em_contato > agendado > apresentacao_feita > cliente_colchao | cliente_acessorios | conscientizacao | descartado.
+- Histórico de contatos em `bemaviv_acompanhamentos` (tipo, anotação, etapa, próximo contato, quem fez). Tela `/contatos` e `/contatos/:id`; painel mostra "Para contatar hoje".
+- Agenda (regras em `bemaviv_regras_agenda()`): 08h às 20h, de hora em hora, 3h de intervalo entre agendamentos do mesmo responsável, até 30 dias, horário de Brasília. Fonte da verdade: `bemaviv_contatos.agendado_para`.
+- Acesso: administrador e distribuidor veem todos os pré-cadastros; representante só os seus. Só o responsável (dono do evento) ou o administrador altera. Tudo passa por funções `security definer` (migration 0012).
+- Falta: aviso automático por WhatsApp (precisa de API do WhatsApp), aprovação/sincronização com `bem_aviv_clients`, pesquisa de rua.

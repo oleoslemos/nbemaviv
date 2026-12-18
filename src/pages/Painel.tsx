@@ -3,8 +3,10 @@ import {
   CalendarCheck,
   CalendarDays,
   ChevronRight,
+  BellRing,
   Database,
   MapPinned,
+  MessageCircle,
   Plus,
   QrCode,
   Sparkles,
@@ -16,7 +18,9 @@ import { Folhas } from '@/components/Marca'
 import StatusEvento from '@/components/StatusEvento'
 import { Aviso, Esqueleto } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
+import { useContatos } from '@/hooks/useContatos'
 import { useEventos } from '@/hooks/useEventos'
+import { linkWhatsapp, paraContatarHoje, type MotivoHoje } from '@/lib/contatos'
 import { formatarPeriodo, primeiroNome, saudacao } from '@/lib/formatos'
 import { ehAdmin, podeCriarEventos } from '@/types'
 
@@ -74,9 +78,22 @@ function Atalho({
   )
 }
 
+const hora = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '')
+
+function ROTULO_MOTIVO(motivo: MotivoHoje, agendado: string | null, retorno: string | null): string {
+  if (motivo === 'agendado_hoje') return `Agendado para hoje às ${hora(agendado)}`
+  if (motivo === 'retorno') {
+    const atrasado = retorno && new Date(retorno) < new Date(new Date().setHours(0, 0, 0, 0))
+    return atrasado ? 'Retorno atrasado' : `Retornar hoje às ${hora(retorno)}`
+  }
+  return 'Novo pré-cadastro, ainda sem contato'
+}
+
 export default function Painel() {
   const { perfil } = useAuth()
   const { eventos, erro } = useEventos()
+  const { contatos } = useContatos()
+  const hoje = contatos ? paraContatarHoje(contatos) : null
   const podeCriar = podeCriarEventos(perfil)
 
   const abertos = eventos?.filter((e) => e.situacao === 'aberto') ?? []
@@ -116,6 +133,39 @@ export default function Painel() {
         <Indicador icone={Users} valor={eventos ? totalCadastros : null} rotulo="Cadastros" cor="bg-marca-100 text-marca-700" />
         <Indicador icone={CalendarDays} valor={eventos ? eventos.length : null} rotulo="Eventos no total" cor="bg-tinta-100 text-tinta-700" />
       </section>
+
+      {hoje && hoje.length > 0 && (
+        <section aria-labelledby="titulo-hoje" className="flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <h2 id="titulo-hoje" className="flex items-center gap-2 text-base font-semibold">
+              <BellRing className="size-4 text-amber-600" aria-hidden /> Para contatar hoje
+              <span className="selo bg-amber-100 text-amber-900">{hoje.length}</span>
+            </h2>
+            <Link to="/contatos" className="text-[13px] font-medium text-marca-700 hover:underline">
+              Ver pré-cadastros
+            </Link>
+          </div>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {hoje.slice(0, 6).map(({ contato: c, motivo }) => (
+              <li key={c.id} className="cartao flex items-stretch overflow-hidden">
+                <Link to={`/contatos/${c.id}`} className="min-w-0 flex-1 p-3.5">
+                  <span className="block truncate text-sm font-semibold">{c.nome}</span>
+                  <span className="mt-0.5 block text-[13px] text-tinta-600">{ROTULO_MOTIVO(motivo, c.agendado_para, c.proximo_contato_em)}</span>
+                </Link>
+                <a
+                  href={linkWhatsapp(c.whatsapp)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Abrir WhatsApp de ${c.nome}`}
+                  className="grid w-14 shrink-0 place-items-center border-l border-tinta-100 text-verde-700 transition hover:bg-verde-50"
+                >
+                  <MessageCircle className="size-5" aria-hidden />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <section aria-labelledby="titulo-abertos" className="flex flex-col gap-3">
@@ -177,6 +227,7 @@ export default function Painel() {
             Atalhos
           </h2>
           <Atalho para="/eventos" icone={QrCode} titulo="Eventos e QR codes" descricao="Veja, imprima e compartilhe." />
+          <Atalho para="/contatos" icone={Users} titulo="Pré-cadastros" descricao="Acompanhe quem respondeu a pesquisa." />
           {ehAdmin(perfil) && (
             <Atalho para="/usuarios" icone={UserCog} titulo="Usuários" descricao="Crie acessos e defina os papéis." />
           )}
@@ -188,7 +239,7 @@ export default function Painel() {
                 <MapPinned className="size-4 text-marca-600" aria-hidden /> Pesquisa de rua
               </li>
               <li className="flex items-center gap-3">
-                <Users className="size-4 text-marca-600" aria-hidden /> Lista de contatos e aprovação
+                <Users className="size-4 text-marca-600" aria-hidden /> Aprovação e envio para o sistema atual
               </li>
               <li className="flex items-center gap-3">
                 <Database className="size-4 text-marca-600" aria-hidden /> Sincronização com o sistema atual

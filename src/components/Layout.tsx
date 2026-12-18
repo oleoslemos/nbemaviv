@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { CalendarDays, House, LogOut, PanelLeftClose, PanelLeftOpen, Users, type LucideIcon } from 'lucide-react'
+import { CalendarDays, ContactRound, House, LogOut, PanelLeftClose, PanelLeftOpen, Users, type LucideIcon } from 'lucide-react'
 import Marca, { Folhas } from '@/components/Marca'
 import { Avatar } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
@@ -91,6 +91,7 @@ export default function Layout() {
   const itens: Item[] = [
     { para: '/painel', rotulo: 'Início', icone: House },
     { para: '/eventos', rotulo: 'Eventos', icone: CalendarDays },
+    { para: '/contatos', rotulo: 'Pré-cadastros', icone: ContactRound },
     ...(ehAdmin(perfil) ? [{ para: '/usuarios', rotulo: 'Usuários', icone: Users }] : []),
   ]
 

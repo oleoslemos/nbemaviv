@@ -13,6 +13,8 @@ const EventoDetalhe = lazy(() => import('@/pages/EventoDetalhe'))
 const EventoEditor = lazy(() => import('@/pages/EventoEditor'))
 const EventoPublico = lazy(() => import('@/pages/EventoPublico'))
 const Eventos = lazy(() => import('@/pages/Eventos'))
+const Contatos = lazy(() => import('@/pages/Contatos'))
+const ContatoDetalhe = lazy(() => import('@/pages/ContatoDetalhe'))
 const NovoUsuario = lazy(() => import('@/pages/NovoUsuario'))
 const Painel = lazy(() => import('@/pages/Painel'))
 const Usuarios = lazy(() => import('@/pages/Usuarios'))
@@ -38,6 +40,8 @@ export default function App() {
         >
           <Route path="/painel" element={<Painel />} />
           <Route path="/eventos" element={<Eventos />} />
+          <Route path="/contatos" element={<Contatos />} />
+          <Route path="/contatos/:id" element={<ContatoDetalhe />} />
           <Route
             path="/eventos/novo"
             element={
