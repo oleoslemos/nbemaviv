@@ -156,7 +156,7 @@ export function ajustarNome(nome: string): string {
 export function montarContato(f: Formulario): Record<string, unknown> {
   return {
     nome: ajustarNome(f.nome),
-    nome_social: f.nomeSocial.trim(),
+    nome_social: f.nomeSocial.trim().replace(/\s+/g, ' ').toLocaleUpperCase('pt-BR'),
     // Sempre com o DDI 55, como no cadastro de usuários.
     whatsapp: `55${somenteDigitos(f.whatsapp)}`,
     email: f.email.trim(),

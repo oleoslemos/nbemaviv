@@ -29,10 +29,10 @@ function Opcao({
   return (
     <label className="relative block cursor-pointer">
       <input type={tipo} name={nome} checked={marcado} onChange={aoMudar} className="peer sr-only" />
-      <span className={`flex min-h-12 items-center rounded-xl border border-tinta-200 bg-white py-2.5 ${compacto ? 'gap-2 px-2.5' : 'gap-3 px-3.5'} text-[15px] text-tinta transition hover:border-marca-300 peer-checked:border-marca-600 peer-checked:bg-marca-50 peer-checked:font-semibold peer-focus-visible:ring-4 peer-focus-visible:ring-marca-500/25`}>
+      <span className={`flex min-h-11 items-center rounded-xl border border-tinta-200 bg-white py-2 ${compacto ? 'gap-2 px-2.5' : 'gap-2.5 px-3'} text-[13px] leading-snug text-tinta transition hover:border-marca-300 peer-checked:border-marca-600 peer-checked:bg-marca-50 peer-checked:font-semibold peer-focus-visible:ring-4 peer-focus-visible:ring-marca-500/25`}>
         <span
           aria-hidden
-          className={`grid size-5 shrink-0 place-items-center border-2 transition ${
+          className={`grid size-[18px] shrink-0 place-items-center border-2 transition ${
             tipo === 'radio' ? 'rounded-full' : 'rounded-md'
           } ${marcado ? 'border-marca-600 bg-marca-600' : 'border-tinta-300 bg-white'}`}
         >

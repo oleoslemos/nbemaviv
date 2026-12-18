@@ -98,7 +98,8 @@ export function PassoDados({ form, erros, mudar }: { form: Formulario; erros: Er
         opcional
         dica="Como você prefere ser chamado(a)."
         value={form.nomeSocial}
-        onChange={(e) => mudar({ nomeSocial: e.target.value })}
+        onChange={(e) => mudar({ nomeSocial: e.target.value.toLocaleUpperCase('pt-BR') })}
+        className="uppercase"
         maxLength={120}
         autoComplete="nickname"
       />
