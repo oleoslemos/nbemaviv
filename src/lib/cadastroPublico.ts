@@ -178,7 +178,8 @@ export function montarRespostas(perguntas: Pergunta[], respostas: Record<string,
   for (const p of perguntas) {
     const v = respostas[p.id]
     if (!respostaPreenchida(v) || v === undefined) continue
-    if (typeof v === 'string') saida[p.id] = p.tipo === 'data_hora' ? new Date(v).toISOString() : v.trim()
+    // Agenda em horário de Brasília (UTC-3, sem horário de verão): o servidor confere o horário exato.
+    if (typeof v === 'string') saida[p.id] = p.tipo === 'data_hora' ? new Date(`${v}:00-03:00`).toISOString() : v.trim()
     else saida[p.id] = v
   }
   return saida
@@ -186,7 +187,7 @@ export function montarRespostas(perguntas: Pergunta[], respostas: Record<string,
 
 export type ResultadoEnvio =
   | { ok: true }
-  | { ok: false; codigo: 'duplicado' | 'indisponivel' | 'whatsapp' | 'nome' | 'generico'; mensagem: string }
+  | { ok: false; codigo: 'duplicado' | 'indisponivel' | 'whatsapp' | 'nome' | 'horario' | 'generico'; mensagem: string }
 
 export async function registrarCadastro(
   slug: string,
@@ -207,6 +208,9 @@ export async function registrarCadastro(
   if (m.includes('evento_indisponivel') || m.includes('evento_nao_encontrado')) {
     return { ok: false, codigo: 'indisponivel', mensagem: 'Este evento não está mais recebendo cadastros.' }
   }
+  if (m.includes('horario_indisponivel')) {
+    return { ok: false, codigo: 'horario', mensagem: 'Este horário acabou de ser ocupado ou não está mais disponível. Escolha outro horário na pesquisa.' }
+  }
   if (m.includes('whatsapp_invalido')) {
     return { ok: false, codigo: 'whatsapp', mensagem: 'O WhatsApp informado não é válido. Confira o número.' }
   }
@@ -218,6 +222,34 @@ export async function registrarCadastro(
     codigo: 'generico',
     mensagem: 'Não foi possível enviar agora. Confira sua conexão e tente de novo. Seus dados continuam na tela.',
   }
+}
+
+/* ---------- Agenda ---------- */
+
+export type RegrasAgenda = { dias_max: number }
+let regrasEmCache: Promise<RegrasAgenda> | null = null
+
+/** Regras da agenda (vêm do banco; se falhar, usa o prazo padrão de 30 dias). */
+export function obterRegrasAgenda(): Promise<RegrasAgenda> {
+  regrasEmCache ??= Promise.resolve(supabase.rpc('bemaviv_regras_agenda'))
+    .then(({ data }) => ({ dias_max: Number((data as { dias_max?: number } | null)?.dias_max) || 30 }))
+    .catch(() => ({ dias_max: 30 }))
+  return regrasEmCache
+}
+
+/** Horários livres (HH:MM) do dia para o responsável pelo evento. `null` = não deu para consultar. */
+export async function obterHorariosDisponiveis(slug: string, data: string): Promise<string[] | null> {
+  const { data: horarios, error } = await supabase.rpc('bemaviv_horarios_disponiveis', { p_slug: slug, p_data: data })
+  if (error || !Array.isArray(horarios)) return null
+  return horarios as string[]
+}
+
+/** Data de hoje em Brasília (AAAA-MM-DD), mais `dias` dias. */
+export function dataEmBrasilia(dias = 0): string {
+  const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+  const d = new Date(`${hoje}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + dias)
+  return d.toISOString().slice(0, 10)
 }
 
 /* ---------- CEP (ViaCEP) ---------- */

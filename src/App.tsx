@@ -7,15 +7,14 @@ import RotaProtegida from '@/components/RotaProtegida'
 import Entrar from '@/pages/Entrar'
 
 // Cada tela vira um pedaço separado: o celular baixa só o que vai usar.
-const ContatoDetalhe = lazy(() => import('@/pages/ContatoDetalhe'))
-const Contatos = lazy(() => import('@/pages/Contatos'))
 const DefinirSenha = lazy(() => import('@/pages/DefinirSenha'))
 const EditarUsuario = lazy(() => import('@/pages/EditarUsuario'))
 const EventoDetalhe = lazy(() => import('@/pages/EventoDetalhe'))
 const EventoEditor = lazy(() => import('@/pages/EventoEditor'))
 const EventoPublico = lazy(() => import('@/pages/EventoPublico'))
 const Eventos = lazy(() => import('@/pages/Eventos'))
-const NovoContato = lazy(() => import('@/pages/NovoContato'))
+const Contatos = lazy(() => import('@/pages/Contatos'))
+const ContatoDetalhe = lazy(() => import('@/pages/ContatoDetalhe'))
 const NovoUsuario = lazy(() => import('@/pages/NovoUsuario'))
 const Painel = lazy(() => import('@/pages/Painel'))
 const Usuarios = lazy(() => import('@/pages/Usuarios'))
@@ -40,10 +39,9 @@ export default function App() {
           }
         >
           <Route path="/painel" element={<Painel />} />
-          <Route path="/contatos" element={<Contatos />} />
-          <Route path="/contatos/novo" element={<NovoContato />} />
-          <Route path="/contatos/:id" element={<ContatoDetalhe />} />
           <Route path="/eventos" element={<Eventos />} />
+          <Route path="/contatos" element={<Contatos />} />
+          <Route path="/contatos/:id" element={<ContatoDetalhe />} />
           <Route
             path="/eventos/novo"
             element={

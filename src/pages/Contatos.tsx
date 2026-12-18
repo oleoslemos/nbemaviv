@@ -1,103 +1,74 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarClock, MessageCircle, Plus, Search, Trash2, UsersRound } from 'lucide-react'
+import { BellRing, CalendarClock, MapPin, MessageCircle, QrCode, Search, Trash2, Users } from 'lucide-react'
+import SeloStatus from '@/components/StatusContato'
 import { Aviso, CabecalhoPagina, EstadoVazio, ListaEsqueleto } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
+import { useContatos } from '@/hooks/useContatos'
 import { useFeedback } from '@/hooks/useFeedback'
-import {
-  excluirContato,
-  linkWhatsapp,
-  listarContatos,
-  podeExcluirContato,
-  retornoAtrasado,
-  ROTULO_RESULTADO,
-  ROTULO_STATUS,
-  type ContatoResumo,
-} from '@/lib/contatos'
+import { excluirContato, linkWhatsapp, ORDEM_STATUS, podeExcluirContato, STATUS, type ContatoLista, type StatusContato } from '@/lib/contatos'
 import { formatarDataHora, mascararWhatsapp, semAcento } from '@/lib/formatos'
 
-type Filtro = 'todos' | 'novos' | 'em_contato' | 'retornos' | 'aprovados' | 'descartados'
+type Filtro = 'todos' | StatusContato
 
-const FILTROS: { id: Filtro; rotulo: string; vale: (c: ContatoResumo) => boolean }[] = [
-  { id: 'todos', rotulo: 'Todos', vale: () => true },
-  { id: 'novos', rotulo: 'Novos', vale: (c) => c.status === 'novo' },
-  { id: 'em_contato', rotulo: 'Em contato', vale: (c) => c.status === 'em_contato' },
-  {
-    id: 'retornos',
-    rotulo: 'Retornos',
-    vale: (c) => !!c.proximo_contato && (c.status === 'novo' || c.status === 'em_contato'),
-  },
-  { id: 'aprovados', rotulo: 'Aprovados', vale: (c) => c.status === 'aprovado' || c.status === 'sincronizado' },
-  { id: 'descartados', rotulo: 'Descartados', vale: (c) => c.status === 'descartado' },
-]
-
-function CartaoContato({
-  contato: c,
-  mostrarResponsavel,
-  podeExcluir,
-  onExcluir,
-  ocupado,
-}: {
-  contato: ContatoResumo
-  mostrarResponsavel: boolean
-  podeExcluir: boolean
-  onExcluir: (c: ContatoResumo) => void
-  ocupado: boolean
-}) {
-  const status = ROTULO_STATUS[c.status]
-  const aberto = c.status === 'novo' || c.status === 'em_contato'
+function CartaoContato({ c, aoExcluir, ocupado }: { c: ContatoLista; aoExcluir?: (c: ContatoLista) => void; ocupado: boolean }) {
+  const local = [c.bairro, c.cidade].filter(Boolean).join(', ')
   return (
-    <li className="cartao relative flex flex-col overflow-hidden transition hover:ring-marca-200">
-      <div className="flex flex-1 flex-col gap-2 p-4">
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="min-w-0 text-base font-semibold leading-snug text-tinta">
-            <Link to={`/contatos/${c.id}`} className="after:absolute after:inset-0 after:content-['']">
-              {c.nome_social ?? c.nome}
-            </Link>
-            {c.nome_social && <span className="block truncate text-xs font-normal text-tinta-600">{c.nome}</span>}
-          </h2>
-          <span className={`selo ${status.classe}`}>{status.rotulo}</span>
+    <li className="cartao flex items-stretch overflow-hidden transition hover:ring-marca-200">
+      <Link to={`/contatos/${c.id}`} className="flex min-w-0 flex-1 flex-col gap-2 p-4">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="truncate text-base font-semibold leading-snug text-tinta">{c.nome}</p>
+            <p className="text-[13px] text-tinta-600">{mascararWhatsapp(c.whatsapp)}</p>
+          </div>
+          <SeloStatus status={c.status} />
         </div>
-
-        <p className="text-[13px] text-tinta-700">{mascararWhatsapp(c.whatsapp)}</p>
-        <p className="text-xs text-tinta-600">
-          {c.origem === 'evento' ? `Evento: ${c.evento_nome ?? 'removido'}` : 'Pré-cadastro (rua)'}
-          {[c.bairro, c.cidade].filter(Boolean).length > 0 && ` · ${[c.bairro, c.cidade].filter(Boolean).join(', ')}`}
-          {mostrarResponsavel && c.responsavel_nome && ` · ${c.responsavel_nome}`}
-        </p>
-
-        <div className="mt-auto flex flex-col gap-1.5 pt-1 text-xs text-tinta-600">
-          <p>
-            {c.total_followups} {c.total_followups === 1 ? 'registro' : 'registros'}
-            {c.ultimo_contato_em && ` · último em ${formatarDataHora(c.ultimo_contato_em)}`}
-            {c.ultimo_resultado && ` · ${ROTULO_RESULTADO[c.ultimo_resultado]}`}
-          </p>
-          {c.proximo_contato && aberto && (
-            <p
-              className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 font-medium ${
-                retornoAtrasado(c.proximo_contato) ? 'bg-red-50 text-red-700' : 'bg-marca-50 text-marca-700'
-              }`}
-            >
-              <CalendarClock className="size-3.5" aria-hidden />
-              Retorno {retornoAtrasado(c.proximo_contato) ? 'atrasado' : 'em'} {formatarDataHora(c.proximo_contato)}
-            </p>
+        <ul className="flex flex-col gap-1 text-[13px] text-tinta-600">
+          {c.agendado_para && (
+            <li className="flex items-center gap-2">
+              <CalendarClock className="size-4 shrink-0 text-sky-700" aria-hidden /> Agendado: {formatarDataHora(c.agendado_para)}
+            </li>
           )}
-        </div>
-      </div>
-
-      <div className="relative z-10 flex gap-2 border-t border-tinta-100 px-4 py-3">
-        <a href={linkWhatsapp(c.whatsapp)} target="_blank" rel="noreferrer" className="btn-secundario btn-pequeno flex-1">
-          <MessageCircle className="size-4" aria-hidden /> WhatsApp
+          {c.proximo_contato_em && (
+            <li className="flex items-center gap-2">
+              <BellRing className="size-4 shrink-0 text-amber-700" aria-hidden /> Retornar: {formatarDataHora(c.proximo_contato_em)}
+            </li>
+          )}
+          {local && (
+            <li className="flex items-center gap-2">
+              <MapPin className="size-4 shrink-0 text-tinta-400" aria-hidden /> <span className="truncate">{local}</span>
+            </li>
+          )}
+          <li className="flex items-center gap-2">
+            <QrCode className="size-4 shrink-0 text-tinta-400" aria-hidden />
+            <span className="truncate">
+              {c.origem === 'evento' ? (c.evento_nome ?? 'Evento excluído') : 'Pesquisa de rua'}
+              {!c.pode_editar && c.responsavel_nome ? ` · ${c.responsavel_nome}` : ''}
+            </span>
+          </li>
+        </ul>
+      </Link>
+      <div className="flex w-14 shrink-0 flex-col border-l border-tinta-100">
+        <a
+          href={linkWhatsapp(c.whatsapp)}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Abrir WhatsApp de ${c.nome}`}
+          title="Abrir WhatsApp"
+          className="grid flex-1 place-items-center text-verde-700 transition hover:bg-verde-50"
+        >
+          <MessageCircle className="size-6" aria-hidden />
         </a>
-        {podeExcluir && (
+        {aoExcluir && (
           <button
             type="button"
             disabled={ocupado}
-            onClick={() => onExcluir(c)}
+            onClick={() => aoExcluir(c)}
             aria-label={`Excluir ${c.nome}`}
-            className="btn-fantasma btn-pequeno text-red-700 hover:bg-red-50"
+            title="Excluir pré-cadastro"
+            className="grid h-12 place-items-center border-t border-tinta-100 text-red-700 transition hover:bg-red-50 disabled:opacity-60"
           >
-            <Trash2 className="size-4" aria-hidden /> Excluir
+            <Trash2 className="size-5" aria-hidden />
           </button>
         )}
       </div>
@@ -108,151 +79,105 @@ function CartaoContato({
 export default function Contatos() {
   const { perfil } = useAuth()
   const { avisar, confirmar } = useFeedback()
-  const [contatos, setContatos] = useState<ContatoResumo[] | null>(null)
-  const [erro, setErro] = useState<string | null>(null)
+  const { contatos, erro, recarregar } = useContatos()
+  const [erroAcao, setErroAcao] = useState<string | null>(null)
+  const [excluindo, setExcluindo] = useState<string | null>(null)
   const [busca, setBusca] = useState('')
   const [filtro, setFiltro] = useState<Filtro>('todos')
-  const [excluindo, setExcluindo] = useState<string | null>(null)
 
-  const carregar = useCallback(async () => {
-    const r = await listarContatos()
-    if (r.dados === null) setErro(r.erro)
-    else {
-      setErro(null)
-      setContatos(r.dados)
-    }
-  }, [])
-
-  useEffect(() => {
-    void carregar()
-  }, [carregar])
-
-  const contagem = useMemo(
-    () => Object.fromEntries(FILTROS.map((f) => [f.id, (contatos ?? []).filter(f.vale).length])) as Record<Filtro, number>,
-    [contatos],
-  )
+  const contagem = useMemo(() => {
+    const m: Record<string, number> = { todos: contatos?.length ?? 0 }
+    for (const s of ORDEM_STATUS) m[s] = 0
+    for (const c of contatos ?? []) m[c.status] = (m[c.status] ?? 0) + 1
+    return m
+  }, [contatos])
 
   const visiveis = useMemo(() => {
-    const vale = FILTROS.find((f) => f.id === filtro)?.vale ?? (() => true)
-    const termo = semAcento(busca.trim())
+    const termo = semAcento(busca.trim().toLowerCase())
     const digitos = busca.replace(/\D/g, '')
-    return (contatos ?? []).filter(
-      (c) =>
-        vale(c) &&
-        (!termo ||
-          semAcento(`${c.nome} ${c.nome_social ?? ''} ${c.email ?? ''} ${c.bairro ?? ''} ${c.cidade ?? ''}`).includes(termo) ||
-          (digitos.length >= 4 && c.whatsapp.includes(digitos))),
-    )
-  }, [contatos, filtro, busca])
+    return (contatos ?? []).filter((c) => {
+      if (filtro !== 'todos' && c.status !== filtro) return false
+      if (!termo) return true
+      return (
+        semAcento(`${c.nome} ${c.nome_social ?? ''} ${c.bairro ?? ''} ${c.cidade ?? ''}`.toLowerCase()).includes(termo) ||
+        (digitos.length >= 3 && c.whatsapp.includes(digitos))
+      )
+    })
+  }, [contatos, busca, filtro])
 
-  async function excluir(c: ContatoResumo) {
+  async function excluir(c: ContatoLista) {
     const ok = await confirmar({
-      titulo: 'Excluir este cadastro?',
-      mensagem: `${c.nome_social ?? c.nome} será removido da pré-venda, junto com o histórico de contatos e as respostas da pesquisa. A exclusão não pode ser desfeita.`,
+      titulo: 'Excluir este pré-cadastro?',
+      mensagem: `${c.nome} será removido da pré-venda, junto com o histórico de contatos e as respostas da pesquisa. A exclusão não pode ser desfeita. Se a pessoa só não tem interesse, mude a etapa para "Sem interesse".`,
       confirmar: 'Excluir',
       perigo: true,
     })
     if (!ok) return
+    setErroAcao(null)
     setExcluindo(c.id)
     const r = await excluirContato(c.id)
     setExcluindo(null)
-    if (r.erro) {
-      setErro(r.erro)
-      return
-    }
-    setErro(null)
-    setContatos((atual) => atual?.filter((x) => x.id !== c.id) ?? null)
-    avisar('Cadastro excluído.')
+    if (r.erro) return setErroAcao(r.erro)
+    avisar('Pré-cadastro excluído.')
+    await recarregar()
   }
+
+  const filtros: { id: Filtro; rotulo: string }[] = [
+    { id: 'todos', rotulo: 'Todos' },
+    ...ORDEM_STATUS.map((s) => ({ id: s as Filtro, rotulo: STATUS[s].curto })),
+  ]
 
   return (
     <>
-      <CabecalhoPagina
-        titulo="Contatos"
-        descricao="Pré-venda: quem se cadastrou nos eventos e quem você cadastrou. Registre cada contato no follow-up."
-        acoes={
-          <Link to="/contatos/novo" className="btn-primario hidden lg:inline-flex">
-            <Plus className="size-5" aria-hidden /> Novo contato
-          </Link>
-        }
-      />
+      <CabecalhoPagina titulo="Pré-venda" descricao="Pessoas que responderam a pesquisa. Acompanhe cada uma até virar cliente." />
 
-      {erro && <Aviso tom="erro">{erro}</Aviso>}
+      {(erro ?? erroAcao) && <Aviso tom="erro">{erro ?? erroAcao}</Aviso>}
 
-      {contatos && contatos.length > 0 && (
-        <div className="flex flex-col gap-3">
-          <div className="relative md:w-80">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-tinta-500" aria-hidden />
-            <input
-              type="search"
-              className="campo pl-11"
-              placeholder="Buscar por nome, WhatsApp ou bairro"
-              aria-label="Buscar contato"
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-            />
-          </div>
-          <div role="group" aria-label="Filtrar contatos" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-            {FILTROS.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                aria-pressed={filtro === f.id}
-                onClick={() => setFiltro(f.id)}
-                className={`flex min-h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-[13px] font-medium transition ${
-                  filtro === f.id ? 'bg-marca-600 text-white shadow-sm' : 'bg-white text-tinta-700 ring-1 ring-inset ring-tinta-200/70 hover:bg-marca-50'
-                }`}
-              >
-                {f.rotulo}
-                <span className={filtro === f.id ? 'text-marca-100' : 'text-tinta-500'}>{contagem[f.id]}</span>
-              </button>
-            ))}
-          </div>
+      <div className="flex flex-col gap-3">
+        <div className="relative md:max-w-sm">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-tinta-400" aria-hidden />
+          <input
+            type="search"
+            className="campo pl-10"
+            placeholder="Buscar por nome, telefone ou bairro"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            aria-label="Buscar pré-cadastro"
+          />
         </div>
-      )}
+        <div role="group" aria-label="Filtrar por etapa" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
+          {filtros.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              aria-pressed={filtro === f.id}
+              onClick={() => setFiltro(f.id)}
+              className={`flex min-h-14 min-w-[4.75rem] shrink-0 flex-col items-center justify-center rounded-xl px-2.5 py-1.5 transition ${
+                filtro === f.id ? 'bg-marca-600 text-white shadow-sm' : 'bg-white text-tinta-700 ring-1 ring-inset ring-tinta-200/70 hover:bg-marca-50'
+              }`}
+            >
+              <span className="text-lg font-semibold leading-none">{contagem[f.id] ?? 0}</span>
+              <span className={`mt-1 text-[11px] font-medium leading-none ${filtro === f.id ? 'text-marca-100' : 'text-tinta-600'}`}>{f.rotulo}</span>
+            </button>
+          ))}
+        </div>
+      </div>
 
-      {contatos === null && !erro && <ListaEsqueleto linhas={3} altura="h-40" />}
+      {contatos === null && !erro && <ListaEsqueleto linhas={3} altura="h-32" />}
 
-      {contatos?.length === 0 && (
-        <EstadoVazio
-          icone={UsersRound}
-          titulo="Nenhum contato ainda"
-          acao={
-            <Link to="/contatos/novo" className="btn-primario mt-2">
-              <Plus className="size-5" aria-hidden /> Cadastrar o primeiro contato
-            </Link>
-          }
-        >
-          Os cadastros feitos pelo QR code dos eventos aparecem aqui sozinhos.
+      {contatos && visiveis.length === 0 && (
+        <EstadoVazio icone={Users} titulo={contatos.length === 0 ? 'Nenhum pré-cadastro ainda' : 'Nada encontrado'}>
+          {contatos.length === 0
+            ? 'Quando alguém responder o formulário de um evento, aparece aqui.'
+            : 'Tente outra busca ou outra etapa.'}
         </EstadoVazio>
       )}
 
-      {contatos && contatos.length > 0 && visiveis.length === 0 && (
-        <p className="py-8 text-center text-sm text-tinta-600">Nenhum contato encontrado.</p>
-      )}
-
-      {visiveis.length > 0 && (
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {visiveis.map((c) => (
-            <CartaoContato
-              key={c.id}
-              contato={c}
-              mostrarResponsavel={perfil?.papel === 'administrador'}
-              podeExcluir={podeExcluirContato(perfil, c)}
-              onExcluir={(x) => void excluir(x)}
-              ocupado={excluindo === c.id}
-            />
-          ))}
-        </ul>
-      )}
-
-      <Link
-        to="/contatos/novo"
-        aria-label="Novo contato"
-        className="btn-primario fixed bottom-20 right-4 z-20 size-14 rounded-full p-0 shadow-elevado lg:hidden"
-      >
-        <Plus className="size-6" aria-hidden />
-      </Link>
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {visiveis.map((c) => (
+          <CartaoContato key={c.id} c={c} ocupado={excluindo === c.id} aoExcluir={podeExcluirContato(perfil, c) ? (x) => void excluir(x) : undefined} />
+        ))}
+      </ul>
     </>
   )
 }

@@ -88,8 +88,8 @@ export function PassoDados({ form, erros, mudar }: { form: Formulario; erros: Er
         rotulo="Nome completo"
         value={form.nome}
         onChange={(e) => mudar({ nome: e.target.value.toLocaleUpperCase('pt-BR') })}
-        erro={erros.nome}
         className="uppercase"
+        erro={erros.nome}
         autoComplete="name"
         maxLength={120}
       />
