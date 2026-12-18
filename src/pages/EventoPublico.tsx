@@ -167,6 +167,7 @@ export default function EventoPublico() {
     }
     setErroEnvio(r.mensagem)
     if (r.codigo === 'whatsapp' || r.codigo === 'nome') irPara(passos.indexOf('dados'), true)
+    if (r.codigo === 'horario') irPara(passos.indexOf('pesquisa'), true)
   }
 
   function continuar(e: FormEvent) {

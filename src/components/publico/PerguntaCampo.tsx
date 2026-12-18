@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useParams } from 'react-router-dom'
 import { CircleAlert } from 'lucide-react'
+import { dataEmBrasilia, obterHorariosDisponiveis, obterRegrasAgenda } from '@/lib/cadastroPublico'
 import type { Pergunta, ValorResposta } from '@/lib/cadastroPublico'
-import { paraInputLocal } from '@/lib/formatos'
 
 type Props = {
   pergunta: Pergunta
@@ -61,37 +62,101 @@ function Erro({ id, texto }: { id: string; texto?: string }) {
   )
 }
 
-/** Data e hora em dois campos. A resposta só vale quando os dois estão preenchidos (formato AAAA-MM-DDTHH:mm). */
+/**
+ * Agendamento: a pessoa escolhe o dia (até 30 dias à frente) e, em seguida, um dos horários livres.
+ * Os horários vêm do banco (a partir das 08h, com 3h de intervalo entre agendamentos).
+ * A resposta só vale com dia e horário escolhidos (formato AAAA-MM-DDTHH:mm).
+ */
 function DataHora({ id, titulo, valor, erro, aoMudar }: { id: string; titulo: React.ReactNode; valor: ValorResposta | undefined; erro?: string; aoMudar: Props['aoMudar'] }) {
+  const { slug = '' } = useParams()
   const inicial = typeof valor === 'string' ? valor.split('T') : []
   const [data, setData] = useState(inicial[0] ?? '')
   const [hora, setHora] = useState(inicial[1] ?? '')
-  const incompleto = (data !== '') !== (hora !== '')
+  const [diasMax, setDiasMax] = useState(30)
+  const [horarios, setHorarios] = useState<string[] | null | undefined>(undefined) // undefined = carregando
 
-  function mudar(novaData: string, novaHora: string) {
+  useEffect(() => {
+    let ativo = true
+    void obterRegrasAgenda().then((r) => ativo && setDiasMax(r.dias_max))
+    return () => {
+      ativo = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!data) return
+    let ativo = true
+    void obterHorariosDisponiveis(slug, data).then((lista) => {
+      if (!ativo) return
+      setHorarios(lista)
+      // O horário escolhido antes pode ter sido ocupado por outra pessoa.
+      if (lista && hora && !lista.includes(hora)) {
+        setHora('')
+        aoMudar(undefined)
+      }
+    })
+    return () => {
+      ativo = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, slug])
+
+  function escolherDia(novaData: string) {
     setData(novaData)
-    setHora(novaHora)
-    aoMudar(novaData && novaHora ? `${novaData}T${novaHora}` : undefined)
+    setHora('')
+    setHorarios(novaData ? undefined : null)
+    aoMudar(undefined)
   }
 
-  const mensagem = erro ?? (incompleto ? 'Informe a data e também a hora.' : undefined)
-  const classe = `campo ${mensagem ? 'border-red-500 focus:border-red-500 focus:ring-red-500/15' : ''}`
+  function escolherHora(h: string) {
+    setHora(h)
+    aoMudar(`${data}T${h}`)
+  }
+
+  const semHorarios = data !== '' && horarios !== undefined && horarios !== null && horarios.length === 0
+  const mensagem = erro
   return (
     <fieldset data-erro={erro ? 'true' : undefined} tabIndex={-1} className="outline-none">
       <legend className="rotulo">{titulo}</legend>
-      <div className="grid grid-cols-[minmax(0,1fr)_7.5rem] gap-2">
-        <input
-          id={id}
-          type="date"
-          aria-label="Data"
-          min={paraInputLocal(new Date()).slice(0, 10)}
-          className={`${classe} min-w-0`}
-          value={data}
-          onChange={(e) => mudar(e.target.value, hora)}
-          aria-invalid={mensagem ? true : undefined}
-        />
-        <input type="time" aria-label="Hora" className={`${classe} min-w-0`} value={hora} onChange={(e) => mudar(data, e.target.value)} aria-invalid={mensagem ? true : undefined} />
-      </div>
+      <input
+        id={id}
+        type="date"
+        aria-label="Dia"
+        min={dataEmBrasilia(0)}
+        max={dataEmBrasilia(diasMax)}
+        className={`campo ${mensagem ? 'border-red-500' : ''}`}
+        value={data}
+        onChange={(e) => escolherDia(e.target.value)}
+        aria-invalid={mensagem ? true : undefined}
+      />
+      <p className="mt-1.5 text-[13px] text-tinta-600">Agendamentos até {diasMax} dias à frente.</p>
+
+      {data && horarios === undefined && <p className="mt-3 text-sm text-tinta-600">Buscando horários livres…</p>}
+      {data && horarios === null && (
+        <p role="alert" className="mt-3 text-sm font-medium text-red-700">
+          Não foi possível buscar os horários. Confira sua conexão e escolha o dia de novo.
+        </p>
+      )}
+      {semHorarios && (
+        <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2.5 text-sm text-amber-900 ring-1 ring-inset ring-amber-200">
+          Não há horários livres neste dia. Escolha outro dia.
+        </p>
+      )}
+      {horarios && horarios.length > 0 && (
+        <div className="mt-3">
+          <p className="mb-2 text-sm font-medium text-tinta-700">Horários livres</p>
+          <div role="radiogroup" aria-label="Horários livres" className="grid grid-cols-4 gap-2">
+            {horarios.map((h) => (
+              <label key={h} className="relative block cursor-pointer">
+                <input type="radio" name={id} checked={hora === h} onChange={() => escolherHora(h)} className="peer sr-only" />
+                <span className="grid min-h-11 place-items-center rounded-xl border border-tinta-200 bg-white text-[15px] text-tinta transition hover:border-marca-300 peer-checked:border-marca-600 peer-checked:bg-marca-600 peer-checked:font-semibold peer-checked:text-white peer-focus-visible:ring-4 peer-focus-visible:ring-marca-500/25">
+                  {h}
+                </span>
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
       <Erro id={`${id}-erro`} texto={mensagem} />
     </fieldset>
   )
