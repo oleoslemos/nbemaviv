@@ -24,3 +24,6 @@ supabase/.branches
 
 # pacotes zip de entrega
 *.zip
+
+# atualizações claude
+claude_atualizacoes

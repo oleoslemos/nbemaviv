@@ -111,6 +111,7 @@ export function PassoDados({ form, erros, mudar }: { form: Formulario; erros: Er
         value={form.whatsapp}
         onChange={(e) => mudar({ whatsapp: mascararWhatsapp(e.target.value) })}
         erro={erros.whatsapp}
+        name="tel"
         autoComplete="tel-national"
         maxLength={16}
       />
