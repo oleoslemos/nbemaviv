@@ -41,7 +41,6 @@ export async function obterEventoPublico(slug: string): Promise<Resposta<EventoP
 
 /* ---------- O que a pessoa preenche ---------- */
 
-export type Posicao = { latitude: number; longitude: number; precisao: number }
 export type ValorResposta = string | string[] | number
 
 export type Formulario = {
@@ -61,7 +60,6 @@ export type Formulario = {
   cidade: string
   uf: string
   pontoReferencia: string
-  posicao: Posicao | null
   respostas: Record<string, ValorResposta>
   lgpd: boolean
 }
@@ -82,7 +80,6 @@ export const FORMULARIO_VAZIO: Formulario = {
   cidade: '',
   uf: '',
   pontoReferencia: '',
-  posicao: null,
   respostas: {},
   lgpd: false,
 }
@@ -175,8 +172,6 @@ export function montarContato(f: Formulario): Record<string, unknown> {
     cidade: maiusculas(f.cidade),
     uf: f.uf,
     ponto_referencia: maiusculas(f.pontoReferencia),
-    latitude: f.posicao?.latitude ?? null,
-    longitude: f.posicao?.longitude ?? null,
     lgpd_aceito: f.lgpd,
   }
 }
@@ -293,27 +288,4 @@ export async function buscarCep(cep: string, sinal?: AbortSignal): Promise<Resul
   } catch {
     return { ok: false, motivo: 'falha' }
   }
-}
-
-/* ---------- Localização (GPS do aparelho) ---------- */
-
-export type ErroPosicao = 'negada' | 'indisponivel' | 'tempo' | 'sem_suporte'
-
-export function obterPosicao(): Promise<Posicao> {
-  return new Promise((resolver, rejeitar: (motivo: ErroPosicao) => void) => {
-    if (!('geolocation' in navigator)) {
-      rejeitar('sem_suporte')
-      return
-    }
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) =>
-        resolver({
-          latitude: Number(coords.latitude.toFixed(6)),
-          longitude: Number(coords.longitude.toFixed(6)),
-          precisao: coords.accuracy,
-        }),
-      (erro) => rejeitar(erro.code === 1 ? 'negada' : erro.code === 3 ? 'tempo' : 'indisponivel'),
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
-    )
-  })
 }

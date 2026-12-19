@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { CalendarClock, CheckCircle2, Loader2, MapPin, Pencil } from 'lucide-react'
 import { Aviso } from '@/components/ui'
-import BlocoLocalizacao from '@/components/publico/BlocoLocalizacao'
 import { Entrada, Selecao } from '@/components/publico/Entrada'
 import PerguntaCampo from '@/components/publico/PerguntaCampo'
 import {
@@ -115,6 +114,29 @@ export function PassoDados({ form, erros, mudar }: { form: Formulario; erros: Er
         autoComplete="tel-national"
         maxLength={16}
       />
+      <div className="grid grid-cols-2 items-start gap-3">
+        <Entrada
+          id="cpf"
+          rotulo="CPF"
+          inputMode="numeric"
+          placeholder="000.000.000-00"
+          value={form.cpf}
+          onChange={(e) => mudar({ cpf: mascararCpf(e.target.value) })}
+          erro={erros.cpf}
+          autoComplete="off"
+          maxLength={14}
+        />
+        <Entrada
+          id="nascimento"
+          rotulo="Data de nascimento"
+          type="date"
+          max={hoje}
+          value={form.nascimento}
+          onChange={(e) => mudar({ nascimento: e.target.value })}
+          erro={erros.nascimento}
+          autoComplete="bday"
+        />
+      </div>
       <Entrada
         id="email"
         rotulo="E-mail"
@@ -126,27 +148,6 @@ export function PassoDados({ form, erros, mudar }: { form: Formulario; erros: Er
         erro={erros.email}
         autoComplete="email"
         autoCapitalize="none"
-      />
-      <Entrada
-        id="cpf"
-        rotulo="CPF"
-        inputMode="numeric"
-        placeholder="000.000.000-00"
-        value={form.cpf}
-        onChange={(e) => mudar({ cpf: mascararCpf(e.target.value) })}
-        erro={erros.cpf}
-        autoComplete="off"
-        maxLength={14}
-      />
-      <Entrada
-        id="nascimento"
-        rotulo="Data de nascimento"
-        type="date"
-        max={hoje}
-        value={form.nascimento}
-        onChange={(e) => mudar({ nascimento: e.target.value })}
-        erro={erros.nascimento}
-        autoComplete="bday"
       />
       {/* Campo-isca contra robôs: invisível para pessoas. */}
       <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0">
@@ -314,8 +315,6 @@ export function PassoEndereco({ form, erros, mudar }: { form: Formulario; erros:
         autoComplete="off"
         maxLength={160}
       />
-
-      <BlocoLocalizacao posicao={form.posicao} aoMudar={(posicao) => mudar({ posicao })} />
     </Passo>
   )
 }
@@ -434,7 +433,7 @@ export function PassoConfirmacao({
         />
         <Linha
           rotulo="Endereço"
-          valor={[endereco || 'Não informado', form.posicao ? 'localização compartilhada' : ''].filter(Boolean).join(' · ')}
+          valor={endereco || 'Não informado'}
           aoEditar={() => editar('endereco')}
         />
         {evento.perguntas.length > 0 && (
