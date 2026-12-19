@@ -71,6 +71,7 @@ export type ContatoLista = {
 
 export type ContatoDetalhe = ContatoLista & {
   email: string | null
+  cpf: string | null
   data_nascimento: string | null
   cep: string | null
   logradouro: string | null

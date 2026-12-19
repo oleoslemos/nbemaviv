@@ -183,7 +183,7 @@ export default function PerguntaCampo({ pergunta: p, valor, erro, aoMudar }: Pro
       'data-erro': erro ? 'true' : undefined,
       'aria-invalid': erro ? true : undefined,
       'aria-describedby': erro ? `${id}-erro` : undefined,
-      className: `campo ${erro ? 'border-red-500 focus:border-red-500 focus:ring-red-500/15' : ''}`,
+      className: `campo uppercase ${erro ? 'border-red-500 focus:border-red-500 focus:ring-red-500/15' : ''}`,
     }
     return (
       <div>
@@ -195,7 +195,7 @@ export default function PerguntaCampo({ pergunta: p, valor, erro, aoMudar }: Pro
           rows={2}
           maxLength={300}
           value={typeof valor === 'string' ? valor : ''}
-          onChange={(e) => aoMudar(e.target.value)}
+          onChange={(e) => aoMudar(e.target.value.toLocaleUpperCase('pt-BR'))}
         />
         <Erro id={`${id}-erro`} texto={erro} />
       </div>

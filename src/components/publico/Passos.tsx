@@ -13,7 +13,7 @@ import {
   type EventoAberto,
   type Formulario,
 } from '@/lib/cadastroPublico'
-import { formatarDataHora, mascararCep, mascararWhatsapp, somenteDigitos } from '@/lib/formatos'
+import { formatarDataHora, mascararCep, mascararCpf, mascararWhatsapp, somenteDigitos } from '@/lib/formatos'
 
 type Mudar = (campos: Partial<Formulario>) => void
 
@@ -88,16 +88,14 @@ export function PassoDados({ form, erros, mudar }: { form: Formulario; erros: Er
         rotulo="Nome completo"
         value={form.nome}
         onChange={(e) => mudar({ nome: e.target.value.toLocaleUpperCase('pt-BR') })}
-        className="uppercase"
+        className="uppercase placeholder:normal-case"
         erro={erros.nome}
         autoComplete="name"
         maxLength={120}
       />
       <Entrada
         id="nome-social"
-        rotulo="Nome social"
-        opcional
-        dica="Como você prefere ser chamado(a)."
+        rotulo="Como prefere ser chamado"
         value={form.nomeSocial}
         onChange={(e) => mudar({ nomeSocial: e.target.value.toLocaleUpperCase('pt-BR') })}
         className="uppercase"
@@ -130,9 +128,19 @@ export function PassoDados({ form, erros, mudar }: { form: Formulario; erros: Er
         autoCapitalize="none"
       />
       <Entrada
+        id="cpf"
+        rotulo="CPF"
+        inputMode="numeric"
+        placeholder="000.000.000-00"
+        value={form.cpf}
+        onChange={(e) => mudar({ cpf: mascararCpf(e.target.value) })}
+        erro={erros.cpf}
+        autoComplete="off"
+        maxLength={14}
+      />
+      <Entrada
         id="nascimento"
         rotulo="Data de nascimento"
-        opcional
         type="date"
         max={hoje}
         value={form.nascimento}
@@ -239,7 +247,8 @@ export function PassoEndereco({ form, erros, mudar }: { form: Formulario; erros:
           id="logradouro"
           rotulo="Rua, avenida…"
           value={form.logradouro}
-          onChange={(e) => mudar({ logradouro: e.target.value })}
+          onChange={(e) => mudar({ logradouro: e.target.value.toLocaleUpperCase('pt-BR') })}
+          className="uppercase placeholder:normal-case"
           autoComplete="address-line1"
           maxLength={160}
         />
@@ -248,7 +257,8 @@ export function PassoEndereco({ form, erros, mudar }: { form: Formulario; erros:
           rotulo="Número"
           ref={numeroRef}
           value={form.numero}
-          onChange={(e) => mudar({ numero: e.target.value })}
+          onChange={(e) => mudar({ numero: e.target.value.toLocaleUpperCase('pt-BR') })}
+          className="uppercase placeholder:normal-case"
           dica='Sem número? Escreva "s/n".'
           autoComplete="off"
           maxLength={20}
@@ -260,7 +270,8 @@ export function PassoEndereco({ form, erros, mudar }: { form: Formulario; erros:
         opcional
         placeholder="Apto, bloco, casa dos fundos…"
         value={form.complemento}
-        onChange={(e) => mudar({ complemento: e.target.value })}
+        onChange={(e) => mudar({ complemento: e.target.value.toLocaleUpperCase('pt-BR') })}
+          className="uppercase placeholder:normal-case"
         autoComplete="address-line2"
         maxLength={80}
       />
@@ -268,7 +279,8 @@ export function PassoEndereco({ form, erros, mudar }: { form: Formulario; erros:
         id="bairro"
         rotulo="Bairro"
         value={form.bairro}
-        onChange={(e) => mudar({ bairro: e.target.value })}
+        onChange={(e) => mudar({ bairro: e.target.value.toLocaleUpperCase('pt-BR') })}
+          className="uppercase placeholder:normal-case"
         autoComplete="address-level3"
         maxLength={80}
       />
@@ -277,7 +289,8 @@ export function PassoEndereco({ form, erros, mudar }: { form: Formulario; erros:
           id="cidade"
           rotulo="Cidade"
           value={form.cidade}
-          onChange={(e) => mudar({ cidade: e.target.value })}
+          onChange={(e) => mudar({ cidade: e.target.value.toLocaleUpperCase('pt-BR') })}
+          className="uppercase placeholder:normal-case"
           autoComplete="address-level2"
           maxLength={80}
         />
@@ -296,7 +309,8 @@ export function PassoEndereco({ form, erros, mudar }: { form: Formulario; erros:
         opcional
         placeholder="Ex.: perto da padaria, portão azul"
         value={form.pontoReferencia}
-        onChange={(e) => mudar({ pontoReferencia: e.target.value })}
+        onChange={(e) => mudar({ pontoReferencia: e.target.value.toLocaleUpperCase('pt-BR') })}
+          className="uppercase placeholder:normal-case"
         autoComplete="off"
         maxLength={160}
       />

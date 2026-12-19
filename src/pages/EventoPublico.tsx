@@ -166,7 +166,7 @@ export default function EventoPublico() {
       return
     }
     setErroEnvio(r.mensagem)
-    if (r.codigo === 'whatsapp' || r.codigo === 'nome') irPara(passos.indexOf('dados'), true)
+    if (r.codigo === 'whatsapp' || r.codigo === 'nome' || r.codigo === 'cpf' || r.codigo === 'nascimento') irPara(passos.indexOf('dados'), true)
     if (r.codigo === 'horario') irPara(passos.indexOf('pesquisa'), true)
   }
 

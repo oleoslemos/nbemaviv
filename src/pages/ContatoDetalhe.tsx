@@ -31,7 +31,7 @@ import {
   type StatusContato,
   type TipoContato,
 } from '@/lib/contatos'
-import { formatarDataHora, mascararCep, mascararWhatsapp, primeiroNome } from '@/lib/formatos'
+import { formatarDataHora, mascararCep, mascararCpf, mascararWhatsapp, primeiroNome } from '@/lib/formatos'
 
 const TIPOS: TipoContato[] = ['whatsapp', 'ligacao', 'visita', 'apresentacao', 'outro']
 
@@ -392,6 +392,7 @@ export default function ContatoDetalhe() {
           <Secao titulo="Dados">
             <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Dado rotulo="E-mail" valor={c.email} />
+              <Dado rotulo="CPF" valor={c.cpf ? mascararCpf(c.cpf) : null} />
               <Dado rotulo="Nascimento" valor={c.data_nascimento ? new Date(`${c.data_nascimento}T12:00:00`).toLocaleDateString('pt-BR') : null} />
               <Dado rotulo="CEP" valor={c.cep ? mascararCep(c.cep) : null} />
               <Dado rotulo="Referência" valor={c.referencia} />

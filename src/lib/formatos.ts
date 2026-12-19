@@ -106,3 +106,25 @@ export function nomeProprio(nome: string): string {
     .map((p, i) => (i > 0 && PARTICULAS.has(p) ? p : p.charAt(0).toLocaleUpperCase('pt-BR') + p.slice(1)))
     .join(' ')
 }
+
+/** "12345678901" vira "123.456.789-01" (aceita digitação parcial). */
+export function mascararCpf(valor: string): string {
+  const d = somenteDigitos(valor).slice(0, 11)
+  if (d.length > 9) return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`
+  if (d.length > 6) return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6)}`
+  if (d.length > 3) return `${d.slice(0, 3)}.${d.slice(3)}`
+  return d
+}
+
+/** Confere os dois dígitos verificadores do CPF. */
+export function cpfValido(valor: string): boolean {
+  const d = somenteDigitos(valor)
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false
+  const digito = (tam: number): number => {
+    let soma = 0
+    for (let i = 0; i < tam; i++) soma += Number(d[i]) * (tam + 1 - i)
+    const resto = (soma * 10) % 11
+    return resto === 10 ? 0 : resto
+  }
+  return digito(9) === Number(d[9]) && digito(10) === Number(d[10])
+}

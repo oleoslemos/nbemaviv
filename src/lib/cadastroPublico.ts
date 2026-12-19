@@ -1,4 +1,4 @@
-import { calcularIdade, somenteDigitos } from '@/lib/formatos'
+import { calcularIdade, cpfValido, somenteDigitos } from '@/lib/formatos'
 import { supabase } from '@/lib/supabase'
 import type { Resposta } from '@/types'
 
@@ -49,6 +49,7 @@ export type Formulario = {
   nomeSocial: string
   whatsapp: string
   email: string
+  cpf: string
   nascimento: string
   /** Campo-isca: pessoas não veem; robôs preenchem. */
   site: string
@@ -70,6 +71,7 @@ export const FORMULARIO_VAZIO: Formulario = {
   nomeSocial: '',
   whatsapp: '',
   email: '',
+  cpf: '',
   nascimento: '',
   site: '',
   cep: '',
@@ -105,7 +107,10 @@ export function validarDados(f: Formulario): Erros {
     e.whatsapp = 'Informe o WhatsApp com DDD, por exemplo (48) 9 9999-9999.'
   }
   if (f.email.trim() && !EMAIL.test(f.email.trim())) e.email = 'Esse e-mail não parece válido.'
-  if (f.nascimento) {
+  if (f.cpf.trim() && !cpfValido(f.cpf)) e.cpf = 'Confira o CPF: ele não parece válido.'
+  if (!f.nascimento) {
+    e.nascimento = 'Informe a data de nascimento.'
+  } else {
     const idade = calcularIdade(f.nascimento)
     if (idade === null || idade < 0 || idade > 120) e.nascimento = 'Confira a data de nascimento.'
     else if (idade < 18) e.nascimento = 'Menores de 18 anos precisam que um responsável faça o cadastro.'
@@ -150,6 +155,9 @@ export function ajustarNome(nome: string): string {
   return nome.trim().replace(/\s+/g, ' ').toLocaleUpperCase('pt-BR')
 }
 
+/** Texto livre sempre em MAIÚSCULAS, sem espaços sobrando nas pontas. */
+const maiusculas = (valor: string): string => valor.trim().toLocaleUpperCase('pt-BR')
+
 export function montarContato(f: Formulario): Record<string, unknown> {
   return {
     nome: ajustarNome(f.nome),
@@ -157,15 +165,16 @@ export function montarContato(f: Formulario): Record<string, unknown> {
     // Sempre com o DDI 55, como no cadastro de usuários.
     whatsapp: `55${somenteDigitos(f.whatsapp)}`,
     email: f.email.trim().toLowerCase(),
+    cpf: somenteDigitos(f.cpf),
     data_nascimento: f.nascimento,
     cep: somenteDigitos(f.cep),
-    logradouro: f.logradouro.trim(),
-    numero: f.numero.trim(),
-    complemento: f.complemento.trim(),
-    bairro: f.bairro.trim(),
-    cidade: f.cidade.trim(),
+    logradouro: maiusculas(f.logradouro),
+    numero: maiusculas(f.numero),
+    complemento: maiusculas(f.complemento),
+    bairro: maiusculas(f.bairro),
+    cidade: maiusculas(f.cidade),
     uf: f.uf,
-    ponto_referencia: f.pontoReferencia.trim(),
+    ponto_referencia: maiusculas(f.pontoReferencia),
     latitude: f.posicao?.latitude ?? null,
     longitude: f.posicao?.longitude ?? null,
     lgpd_aceito: f.lgpd,
@@ -179,7 +188,7 @@ export function montarRespostas(perguntas: Pergunta[], respostas: Record<string,
     const v = respostas[p.id]
     if (!respostaPreenchida(v) || v === undefined) continue
     // Agenda em horário de Brasília (UTC-3, sem horário de verão): o servidor confere o horário exato.
-    if (typeof v === 'string') saida[p.id] = p.tipo === 'data_hora' ? new Date(`${v}:00-03:00`).toISOString() : v.trim()
+    if (typeof v === 'string') saida[p.id] = p.tipo === 'data_hora' ? new Date(`${v}:00-03:00`).toISOString() : p.tipo === 'texto' ? maiusculas(v) : v.trim()
     else saida[p.id] = v
   }
   return saida
@@ -187,7 +196,7 @@ export function montarRespostas(perguntas: Pergunta[], respostas: Record<string,
 
 export type ResultadoEnvio =
   | { ok: true }
-  | { ok: false; codigo: 'duplicado' | 'indisponivel' | 'whatsapp' | 'nome' | 'horario' | 'generico'; mensagem: string }
+  | { ok: false; codigo: 'duplicado' | 'indisponivel' | 'whatsapp' | 'nome' | 'cpf' | 'nascimento' | 'horario' | 'generico'; mensagem: string }
 
 export async function registrarCadastro(
   slug: string,
@@ -213,6 +222,12 @@ export async function registrarCadastro(
   }
   if (m.includes('whatsapp_invalido')) {
     return { ok: false, codigo: 'whatsapp', mensagem: 'O WhatsApp informado não é válido. Confira o número.' }
+  }
+  if (m.includes('cpf_invalido')) {
+    return { ok: false, codigo: 'cpf', mensagem: 'O CPF informado não é válido. Confira os números.' }
+  }
+  if (m.includes('nascimento_obrigatorio') || m.includes('nascimento_invalido')) {
+    return { ok: false, codigo: 'nascimento', mensagem: 'Confira a data de nascimento.' }
   }
   if (m.includes('nome_invalido')) {
     return { ok: false, codigo: 'nome', mensagem: 'Confira o nome informado.' }
@@ -268,7 +283,12 @@ export async function buscarCep(cep: string, sinal?: AbortSignal): Promise<Resul
     if (d.erro) return { ok: false, motivo: 'nao_encontrado' }
     return {
       ok: true,
-      endereco: { logradouro: d.logradouro ?? '', bairro: d.bairro ?? '', cidade: d.localidade ?? '', uf: d.uf ?? '' },
+      endereco: {
+        logradouro: (d.logradouro ?? '').toLocaleUpperCase('pt-BR'),
+        bairro: (d.bairro ?? '').toLocaleUpperCase('pt-BR'),
+        cidade: (d.localidade ?? '').toLocaleUpperCase('pt-BR'),
+        uf: (d.uf ?? '').toUpperCase(),
+      },
     }
   } catch {
     return { ok: false, motivo: 'falha' }
